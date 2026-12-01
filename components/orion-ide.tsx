@@ -457,7 +457,7 @@ export function OrionIDE() {
                       <div className="orion-aurora-orb orion-aurora-orb-teal" />
                       <div className="orion-aurora-orb orion-aurora-orb-violet" />
                     </div>
-            <div className="relative z-10 mx-auto flex min-h-full w-full max-w-[1440px] flex-col px-5 sm:px-8">
+            <div className="relative z-10 mx-auto flex min-h-screen w-full max-w-[1440px] flex-col px-5 sm:px-8">
               <header className="flex h-[72px] shrink-0 items-center justify-between border-b border-orion-hairline/60">
                 <Link href="/" className="group flex items-center gap-3" aria-label="Orion home">
                   <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-orion-ink text-primary-foreground shadow-lg shadow-orion-ink/15 transition-transform duration-300 group-hover:rotate-6">
@@ -537,23 +537,25 @@ export function OrionIDE() {
                             </motion.li>
                           ))}
                         </ol>
-                        <div className="space-y-2.5">
+                        <div className="space-y-2">
                           <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-muted-foreground/75">
                             Or start with an example
                           </p>
-                          <div className="flex flex-wrap gap-2">
+                          <div className="grid grid-cols-1 gap-y-1 sm:grid-cols-3 sm:gap-x-2">
                             {PROMPT_CHIPS.map((chip, index) => (
-                              <motion.button
+                              <button
                                 key={chip.label}
                                 type="button"
                                 onClick={() => setObjective(chip.prompt)}
-                                whileHover={{ y: -2 }}
-                                whileTap={{ scale: 0.97 }}
-                                transition={{ duration: 0.18, delay: index * 0.015 }}
-                                className="rounded-full border border-orion-hairline bg-orion-elevated/60 px-3.5 py-2 text-xs font-medium text-muted-foreground shadow-sm transition-all hover:border-orion-ink/40 hover:bg-gradient-to-r hover:from-orion-ink/10 hover:to-violet-500/10 hover:text-orion-ink"
+                                className="group inline-flex min-h-11 min-w-0 items-center gap-2.5 py-2 text-left focus-visible:outline-none"
                               >
-                                {chip.label}
-                              </motion.button>
+                                <span className="orion-gradient-text shrink-0 font-mono text-sm font-semibold">
+                                  0{index + 1}
+                                </span>
+                                <span className="min-w-0 font-display text-sm font-medium leading-5 text-muted-foreground transition-colors duration-200 group-hover:text-orion-ink group-focus-visible:text-orion-ink group-focus-visible:underline group-focus-visible:underline-offset-4">
+                                  {chip.label}
+                                </span>
+                              </button>
                             ))}
                           </div>
                         </div>
@@ -707,10 +709,17 @@ export function OrionIDE() {
                     >
                       Four specialists, one coordinated run
                     </h2>
-                    <p className="text-[11px] text-muted-foreground/80">
-                      Plan <span className="px-1 text-orion-ink">→</span> Research
-                      <span className="px-1 text-orion-ink">→</span> Build
-                      <span className="px-1 text-orion-ink">→</span> Export
+                    <p
+                      aria-label="Workflow: plan, research, build, export"
+                      className="inline-flex flex-wrap items-center gap-2.5 font-display text-xs font-medium tracking-wide text-foreground/75"
+                    >
+                      <span>Plan</span>
+                      <i className="fa-solid fa-arrow-right-long text-[11px] text-orion-ink" aria-hidden="true" />
+                      <span>Research</span>
+                      <i className="fa-solid fa-arrow-right-long text-[11px] text-orion-ink" aria-hidden="true" />
+                      <span>Build</span>
+                      <i className="fa-solid fa-arrow-right-long text-[11px] text-orion-ink" aria-hidden="true" />
+                      <span>Export</span>
                     </p>
                   </div>
                   <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-4">
@@ -735,6 +744,26 @@ export function OrionIDE() {
                     ))}
                   </div>
                 </section>
+
+                <footer className="mt-auto w-full border-t border-orion-hairline/60 py-2.5 sm:py-3">
+                  <div className="mx-auto flex w-full max-w-6xl flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                    <div className="flex items-center gap-2.5">
+                      <span className="flex h-6 w-6 items-center justify-center rounded-md bg-orion-ink/10 text-orion-ink">
+                        <Orbit className="h-3 w-3" aria-hidden="true" />
+                      </span>
+                      <span className="font-display text-[11px] font-semibold tracking-[0.16em] text-orion-paper">
+                        ORION
+                      </span>
+                      <span className="hidden h-3 w-px bg-orion-hairline sm:block" />
+                      <span className="text-[11px] text-muted-foreground">
+                        Build with a team of AI specialists.
+                      </span>
+                    </div>
+                    <p className="text-[11px] text-muted-foreground/80">
+                      © 2026 Orion. All rights reserved.
+                    </p>
+                  </div>
+                </footer>
 
               </div>
             </div>

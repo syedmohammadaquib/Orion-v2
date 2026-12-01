@@ -289,17 +289,12 @@
   }
 
   .orion-gradient-dash {
-    width: 2rem;
+    width: 2.25rem;
     height: 3px;
     flex: 0 0 auto;
     border-radius: 9999px;
-    background: linear-gradient(
-      90deg,
-      var(--orion-gradient-start),
-      var(--orion-gradient-mid),
-      var(--orion-gradient-end)
-    );
-    box-shadow: 0 0 12px color-mix(in oklch, var(--orion-gradient-mid) 42%, transparent);
+    background: var(--orion-ink);
+    box-shadow: 0 0 8px color-mix(in oklch, var(--orion-ink) 34%, transparent);
   }
 
   @keyframes orion-aurora-teal {
