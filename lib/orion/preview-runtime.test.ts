@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { selectPreview, type PreviewFile } from '../../components/ide/preview-runtime';
+import { getRunInstructions } from '../../components/ide/run-instructions';
 
 const files = (entries: Record<string, string>): Record<string, PreviewFile> =>
   Object.fromEntries(
@@ -14,6 +15,7 @@ describe('artifact preview selection', () => {
       kind: 'html',
       path: 'index.html',
     });
+
   });
 
   it('shows React projects in source-preview mode rather than attempting browser compilation', () => {
@@ -54,6 +56,48 @@ describe('artifact preview selection', () => {
   it('reports unsupported projects without a framework or HTML entry', () => {
     expect(selectPreview(files({ 'main.py': 'print("hello")' }))).toEqual({
       kind: 'unavailable',
+    });
+  });
+});
+
+describe('project run instructions', () => {
+  it('uses the package manager and dev script for Next.js projects', () => {
+    expect(
+      getRunInstructions(
+        files({
+          'package.json': '{"scripts":{"dev":"next dev"},"dependencies":{"next":"^16"}}',
+          'pnpm-lock.yaml': '',
+        }),
+        'nextjs',
+      ),
+    ).toMatchObject({
+      frameworkName: 'Next.js',
+      setup: ['pnpm install'],
+      run: ['pnpm dev'],
+    });
+  });
+
+  it('provides FastAPI commands based on the generated ASGI module', () => {
+    expect(
+      getRunInstructions(
+        files({
+          'requirements.txt': 'fastapi\nuvicorn',
+          'src/main.py': 'from fastapi import FastAPI\napp = FastAPI()',
+        }),
+        'python',
+      ),
+    ).toMatchObject({
+      frameworkName: 'FastAPI',
+      setup: ['python -m pip install -r requirements.txt'],
+      run: ['python -m uvicorn src.main:app --reload'],
+    });
+  });
+
+  it('returns Go setup and run commands', () => {
+    expect(getRunInstructions(files({ 'go.mod': 'module example' }))).toMatchObject({
+      frameworkName: 'Go',
+      setup: ['go mod download'],
+      run: ['go run .'],
     });
   });
 });

@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useEffect, useMemo, useState } from 'react';
 import { ArrowLeft, FlaskConical, Loader2 } from 'lucide-react';
+import { ThemeToggle } from '@/components/theme-toggle';
 import type { AgentRole } from '@/lib/orion';
 import type { ModelEvaluation } from '@/lib/orion';
 
@@ -111,13 +112,16 @@ export default function EvaluatePage() {
   return (
     <main className="min-h-screen bg-orion-surface text-foreground">
       <div className="mx-auto max-w-5xl px-5 py-10 sm:px-8">
-        <Link
-          href="/"
-          className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-orion-ink"
-        >
-          <ArrowLeft className="h-4 w-4" />
-          Orion console
-        </Link>
+        <div className="flex items-center justify-between gap-4">
+          <Link
+            href="/"
+            className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-orion-ink"
+          >
+            <ArrowLeft className="h-4 w-4" />
+            Orion console
+          </Link>
+          <ThemeToggle />
+        </div>
 
         <header className="mt-8 max-w-2xl">
           <div className="flex items-center gap-3">
@@ -224,7 +228,7 @@ export default function EvaluatePage() {
         </form>
 
         {error && (
-          <div role="alert" className="mt-5 rounded-lg border border-destructive/40 bg-destructive/10 p-3 text-sm text-red-200">
+          <div role="alert" className="mt-5 rounded-lg border border-destructive/40 bg-destructive/10 p-3 text-sm text-destructive">
             {error}
           </div>
         )}
@@ -268,7 +272,7 @@ export default function EvaluatePage() {
                   )}
                 </div>
                 {candidate.error ? (
-                  <p className="mt-4 text-sm text-red-300">Model request failed: {candidate.error}</p>
+                  <p className="mt-4 text-sm text-destructive">Model request failed: {candidate.error}</p>
                 ) : (
                   <>
                     {candidate.dimensions && (

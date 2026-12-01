@@ -1,6 +1,7 @@
 @import 'tailwindcss';
 @import 'tw-animate-css';
 @import 'shadcn/tailwind.css';
+@import '@fortawesome/fontawesome-free/css/all.min.css';
 
 @custom-variant dark (&:is(.dark *));
 
@@ -97,6 +98,12 @@
   --orion-elevated: oklch(0.2 0.008 260);
   --orion-hairline: oklch(0.35 0.01 260 / 50%);
   --orion-paper: oklch(0.88 0.02 85);
+  --orion-violet-glow: oklch(0.4 0.09 300 / 22%);
+  --orion-blue-glow: oklch(0.38 0.1 245 / 20%);
+  --orion-gradient-start: oklch(0.73 0.09 185);
+  --orion-gradient-mid: oklch(0.76 0.13 300);
+  --orion-gradient-end: oklch(0.76 0.11 245);
+  --orion-card-surface: oklch(0.22 0.012 260 / 94%);
 }
 
 .dark {
@@ -125,6 +132,61 @@
   --orion-elevated: oklch(0.2 0.008 260);
   --orion-hairline: oklch(0.35 0.01 260 / 50%);
   --orion-paper: oklch(0.88 0.02 85);
+  --orion-violet-glow: oklch(0.4 0.09 300 / 22%);
+  --orion-blue-glow: oklch(0.38 0.1 245 / 20%);
+  --orion-gradient-start: oklch(0.73 0.09 185);
+  --orion-gradient-mid: oklch(0.76 0.13 300);
+  --orion-gradient-end: oklch(0.76 0.11 245);
+  --orion-card-surface: oklch(0.22 0.012 260 / 94%);
+}
+
+.light {
+  color-scheme: light;
+  --background: oklch(0.975 0.012 85);
+  --foreground: oklch(0.24 0.018 260);
+  --card: oklch(0.995 0.005 85);
+  --card-foreground: oklch(0.24 0.018 260);
+  --popover: oklch(0.995 0.005 85);
+  --popover-foreground: oklch(0.24 0.018 260);
+  --primary: oklch(0.48 0.09 185);
+  --primary-foreground: oklch(0.99 0.01 85);
+  --secondary: oklch(0.94 0.012 85);
+  --secondary-foreground: oklch(0.29 0.018 260);
+  --muted: oklch(0.94 0.012 85);
+  --muted-foreground: oklch(0.48 0.018 260);
+  --accent: oklch(0.91 0.035 185);
+  --accent-foreground: oklch(0.28 0.035 185);
+  --destructive: oklch(0.58 0.2 25);
+  --border: oklch(0.84 0.015 260 / 75%);
+  --input: oklch(0.88 0.012 260 / 85%);
+  --ring: oklch(0.52 0.09 185);
+  --chart-1: oklch(0.48 0.09 185);
+  --chart-2: oklch(0.62 0.08 85);
+  --chart-3: oklch(0.55 0.035 260);
+  --chart-4: oklch(0.45 0.04 260);
+  --chart-5: oklch(0.35 0.04 260);
+  --sidebar: oklch(0.955 0.01 85);
+  --sidebar-foreground: oklch(0.24 0.018 260);
+  --sidebar-primary: oklch(0.48 0.09 185);
+  --sidebar-primary-foreground: oklch(0.99 0.01 85);
+  --sidebar-accent: oklch(0.91 0.035 185);
+  --sidebar-accent-foreground: oklch(0.28 0.035 185);
+  --sidebar-border: oklch(0.84 0.015 260 / 75%);
+  --sidebar-ring: oklch(0.52 0.09 185);
+  --orion-ink: oklch(0.45 0.09 185);
+  --orion-ink-muted: oklch(0.42 0.065 185);
+  --orion-surface: oklch(0.975 0.012 85);
+  --orion-elevated: oklch(0.995 0.005 85);
+  --orion-hairline: oklch(0.8 0.018 260 / 70%);
+  --orion-paper: oklch(0.24 0.018 260);
+  --orion-glow: oklch(0.86 0.055 185 / 45%);
+  --orion-warm-glow: oklch(0.91 0.035 85 / 60%);
+  --orion-violet-glow: oklch(0.88 0.07 300 / 34%);
+  --orion-blue-glow: oklch(0.87 0.07 245 / 30%);
+  --orion-gradient-start: oklch(0.45 0.09 185);
+  --orion-gradient-mid: oklch(0.53 0.14 300);
+  --orion-gradient-end: oklch(0.48 0.12 245);
+  --orion-card-surface: oklch(0.995 0.008 85 / 94%);
 }
 
 @layer base {
@@ -137,15 +199,125 @@
 }
 
 @layer utilities {
+  .orion-theme-moon {
+    display: inline-block;
+    font-family: 'Font Awesome 7 Free', sans-serif !important;
+    font-size: 16px;
+    font-style: normal;
+    font-weight: 900;
+    line-height: 1;
+  }
+
   .font-display {
     font-family: var(--font-display);
   }
 
   .orion-atmosphere {
+    position: relative;
+    isolation: isolate;
     background:
-      radial-gradient(ellipse 80% 50% at 50% -10%, oklch(0.35 0.04 185 / 22%), transparent 55%),
-      radial-gradient(ellipse 60% 40% at 100% 100%, oklch(0.28 0.02 85 / 12%), transparent 50%),
-      oklch(0.16 0.008 260);
+      radial-gradient(ellipse 42% 48% at 91% 18%, var(--orion-blue-glow), transparent 72%),
+      radial-gradient(ellipse 43% 46% at 8% 12%, var(--orion-violet-glow), transparent 72%),
+      radial-gradient(ellipse 80% 50% at 50% -10%, var(--orion-glow, oklch(0.35 0.04 185 / 22%)), transparent 55%),
+      radial-gradient(ellipse 60% 40% at 100% 100%, var(--orion-warm-glow, oklch(0.28 0.02 85 / 12%)), transparent 50%),
+      var(--orion-surface);
+  }
+
+  .orion-aurora-orb {
+    pointer-events: none;
+    position: absolute;
+    z-index: 0;
+    width: clamp(18rem, 40vw, 38rem);
+    aspect-ratio: 1;
+    border-radius: 9999px;
+    filter: blur(48px);
+    opacity: 0.58;
+    will-change: transform;
+  }
+
+  .orion-aurora-orb-teal {
+    top: -34%;
+    right: -15%;
+    background: radial-gradient(circle, var(--orion-glow, oklch(0.35 0.04 185 / 22%)), transparent 68%);
+    animation: orion-aurora-teal 22s ease-in-out infinite alternate;
+  }
+
+  .orion-aurora-orb-violet {
+    bottom: -48%;
+    left: -18%;
+    background: radial-gradient(circle, var(--orion-violet-glow), transparent 68%);
+    animation: orion-aurora-violet 26s ease-in-out infinite alternate;
+  }
+
+  .orion-glass-card {
+    border: 1px solid transparent;
+    background:
+      linear-gradient(var(--orion-card-surface), var(--orion-card-surface)) padding-box,
+      linear-gradient(
+          135deg,
+          color-mix(in oklch, var(--orion-ink) 70%, transparent),
+          color-mix(in oklch, var(--orion-gradient-mid) 58%, transparent) 55%,
+          color-mix(in oklch, var(--orion-gradient-end) 62%, transparent)
+        )
+        border-box;
+  }
+
+  .orion-run-button {
+    background: linear-gradient(
+      110deg,
+      var(--orion-ink),
+      color-mix(in oklch, var(--orion-ink) 55%, var(--orion-gradient-end))
+    );
+    box-shadow: 0 10px 24px -12px color-mix(in oklch, var(--orion-ink) 72%, transparent);
+  }
+
+  .orion-run-button:not(:disabled):hover {
+    filter: brightness(1.08);
+    box-shadow: 0 14px 30px -12px color-mix(in oklch, var(--orion-gradient-end) 74%, transparent);
+  }
+
+  .orion-gradient-text {
+    color: transparent;
+    background: linear-gradient(
+      105deg,
+      var(--orion-gradient-start),
+      var(--orion-gradient-mid) 58%,
+      var(--orion-gradient-end)
+    );
+    background-clip: text;
+    -webkit-background-clip: text;
+  }
+
+  .orion-gradient-dash {
+    width: 2rem;
+    height: 3px;
+    flex: 0 0 auto;
+    border-radius: 9999px;
+    background: linear-gradient(
+      90deg,
+      var(--orion-gradient-start),
+      var(--orion-gradient-mid),
+      var(--orion-gradient-end)
+    );
+    box-shadow: 0 0 12px color-mix(in oklch, var(--orion-gradient-mid) 42%, transparent);
+  }
+
+  @keyframes orion-aurora-teal {
+    from {
+      transform: translate3d(0, -1.5rem, 0) scale(0.94);
+    }
+    to {
+      transform: translate3d(-2rem, 2rem, 0) scale(1.06);
+    }
+  }
+
+  @keyframes orion-aurora-violet {
+    from {
+      transform: translate3d(-1rem, 1rem, 0) scale(0.96);
+    }
+    to {
+      transform: translate3d(2rem, -2rem, 0) scale(1.08);
+    }
   }
 
   .orion-grain {
@@ -160,5 +332,16 @@
     opacity: 0.035;
     background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
     mix-blend-mode: overlay;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
   }
 }

@@ -7,7 +7,6 @@ import { Eye, Code, Files, ListTodo, Download, Loader2, FolderOpen } from 'lucid
 import { FileExplorer } from '@/components/ide/file-explorer';
 import { CodeEditor } from '@/components/ide/code-editor';
 import { PreviewPanel } from '@/components/ide/preview-panel';
-import { selectPreview } from '@/components/ide/preview-runtime';
 import { VirtualFileSystem as VFS, VFSNode, VFSFile, VFSMap } from '@/lib/orion/artifact-engine';
 
 interface ArtifactWorkspaceProps {
@@ -127,21 +126,9 @@ export function ArtifactWorkspace({ plan, artifacts: backendArtifacts }: Artifac
           backendArtifacts && 'manifest' in backendArtifacts
             ? backendArtifacts.manifest
             : undefined;
-        const hasBrowserEntry =
-          selectPreview(artifactVfs, manifest).kind !== 'unavailable';
-        const frameworkPreviewable =
-          backendArtifacts !== null &&
-          backendArtifacts !== undefined &&
-          'previewable' in backendArtifacts &&
-          backendArtifacts.previewable === true;
-
-        if (
-          !hasArtifacts ||
-          !backendArtifacts ||
-          (!frameworkPreviewable && !hasBrowserEntry)
-        ) {
+        if (!hasArtifacts || !backendArtifacts) {
           return (
-            <EmptyTab message="No browser preview entry was generated for this project" />
+            <EmptyTab message="No project files are available to preview or run" />
           );
         }
         return (

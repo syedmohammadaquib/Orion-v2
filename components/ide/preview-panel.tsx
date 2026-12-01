@@ -10,6 +10,7 @@ import {
   Terminal,
 } from 'lucide-react';
 import { selectPreview } from './preview-runtime';
+import { getRunInstructions } from './run-instructions';
 
 interface PreviewPanelProps {
   vfs: Record<string, { content: string; language: string }>;
@@ -66,6 +67,10 @@ export function PreviewPanel({ vfs, manifest, onOpenCode }: PreviewPanelProps) {
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [nonce, setNonce] = useState(0);
   const selection = useMemo(() => selectPreview(vfs, manifest), [vfs, manifest]);
+  const instructions = useMemo(
+    () => getRunInstructions(vfs, manifest?.framework),
+    [vfs, manifest?.framework],
+  );
 
   const importantFiles = useMemo(() => {
     const paths = Object.keys(vfs);
@@ -89,12 +94,9 @@ export function PreviewPanel({ vfs, manifest, onOpenCode }: PreviewPanelProps) {
     selection.kind === 'html'
       ? inlineLocalAssets(vfs[selection.path]?.content || '', vfs)
       : null;
-  const frameworkName =
-    selection.kind === 'unsupported'
-      ? selection.framework === 'nextjs'
-        ? 'Next.js'
-        : 'React'
-      : null;
+  const frameworkName = selection.kind === 'html'
+    ? null
+    : instructions.frameworkName;
 
   const handleRefresh = () => {
     setIsRefreshing(true);
@@ -162,22 +164,20 @@ export function PreviewPanel({ vfs, manifest, onOpenCode }: PreviewPanelProps) {
                 </div>
                 <span className="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-medium text-slate-600">
                   <span className="h-1.5 w-1.5 rounded-full bg-amber-400" />
-                  {frameworkName ? 'Code preview' : 'No web entry'}
+                  {selection.kind === 'html' ? 'Live preview' : 'Run locally'}
                 </span>
               </div>
 
               <div className="mt-8 max-w-2xl">
                 <h2 className="text-2xl font-semibold tracking-tight text-slate-900 sm:text-3xl">
-                  {frameworkName
-                    ? `${frameworkName} preview isn’t available yet`
-                    : 'There’s no browser preview for this project'}
+                  {selection.kind === 'html'
+                    ? 'There’s no browser preview for this project'
+                    : `${frameworkName} preview isn’t available here`}
                 </h2>
                 <p className="mt-3 text-sm leading-6 text-slate-600 sm:text-base">
-                  {frameworkName === 'Next.js'
-                    ? 'Next.js needs its own server to render pages and framework features. Orion keeps your generated project intact and shows you the files instead of an unreliable or incomplete preview.'
-                    : frameworkName === 'React'
-                      ? 'This React project needs its normal install and build environment to run. You can still inspect every generated file here and run the project locally.'
-                      : 'Orion can preview static HTML projects directly. This project is available in the workspace, but it does not include a supported HTML entry file.'}
+                  {selection.kind === 'html'
+                    ? 'Orion can preview static HTML projects directly. This project is available in the workspace, but it does not include a supported HTML entry file.'
+                    : `${frameworkName} needs its own runtime. Export the project and run it locally using the steps below.`}
                 </p>
               </div>
 
@@ -197,9 +197,38 @@ export function PreviewPanel({ vfs, manifest, onOpenCode }: PreviewPanelProps) {
                     Run it locally
                   </div>
                   <p className="mt-1.5 text-xs leading-5 text-slate-500">
-                    Export the project, install its dependencies, and use its package scripts to launch it.
+                    Download the project ZIP, extract it, then run these commands from its folder.
                   </p>
                 </div>
+              </div>
+
+              <div className="mt-6 space-y-4 rounded-xl border border-slate-200 bg-slate-50/80 p-4">
+                <h3 className="text-sm font-semibold text-slate-800">Setup and run</h3>
+                <p className="text-xs text-slate-500">
+                  First install the required language runtime on your computer. Then open a terminal in the extracted project folder.
+                </p>
+                {instructions.setup.length > 0 && (
+                  <div>
+                    <p className="mb-2 text-xs font-medium text-slate-600">Install dependencies</p>
+                    <pre className="overflow-x-auto rounded-lg bg-slate-900 p-3 text-xs leading-5 text-slate-100">
+                      {instructions.setup.join('\n')}
+                    </pre>
+                  </div>
+                )}
+                <div>
+                  <p className="mb-2 text-xs font-medium text-slate-600">
+                    {instructions.setup.length > 0 ? 'Start the project' : 'Run the project'}
+                  </p>
+                  <pre className="overflow-x-auto rounded-lg bg-slate-900 p-3 text-xs leading-5 text-slate-100">
+                    {instructions.run.join('\n')}
+                  </pre>
+                </div>
+                {instructions.note && (
+                  <p className="text-xs leading-5 text-slate-500">{instructions.note}</p>
+                )}
+                <p className="text-xs leading-5 text-slate-500">
+                  For web apps, the terminal will print a local URL (often <code>http://localhost:3000</code> or <code>http://localhost:8000</code>). Open it in your browser.
+                </p>
               </div>
 
               {importantFiles.length > 0 && (
