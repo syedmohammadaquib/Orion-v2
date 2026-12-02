@@ -25,12 +25,52 @@ function getMissingStaticWebsiteFiles(output: string): string[] {
     /<script\b(?=[^>]*\bsrc=["'][^"']+\.js(?:[?#][^"']*)?["'])[^>]*>\s*<\/script>/i.test(
       html,
     );
+  const stylesheet = filesByName.get('styles.css')?.content ?? '';
+  const hasResponsiveMotion =
+    /@media\b/i.test(stylesheet) &&
+    /@keyframes\b/i.test(stylesheet) &&
+    /\banimation\s*:/i.test(stylesheet) &&
+    /\btransition\s*:/i.test(stylesheet);
 
   if (!hasStylesheetLink || !hasScriptLink) {
     missing.push('index.html');
   }
+  if (!hasResponsiveMotion) {
+    missing.push('styles.css');
+  }
 
   return [...new Set(missing)];
+}
+
+function getMissingLocalImageReferences(output: string): string[] {
+  const artifacts = new ArtifactParser().parse(output);
+  const htmlFiles = artifacts.filter((artifact) => artifact.path.toLowerCase().endsWith('.html'));
+  const missing = new Set<string>();
+
+  for (const html of htmlFiles) {
+    for (const match of html.content.matchAll(
+      /<img\b[^>]*\bsrc\s*=\s*(?:"([^"]+)"|'([^']+)'|([^\s>]+))/gi,
+    )) {
+      const source = (match[1] ?? match[2] ?? match[3] ?? '').trim();
+      if (!source || /^(?:https?:)?\/\//i.test(source) || /^(?:data|blob):/i.test(source)) {
+        continue;
+      }
+
+      const localPath = source
+        .split(/[?#]/)[0]
+        .replace(/\\/g, '/')
+        .replace(/^\/+/, '')
+        .replace(/^\.\/+/, '');
+      const isIncluded = artifacts.some(
+        (artifact) =>
+          artifact.path.replace(/\\/g, '/') === localPath ||
+          artifact.path.replace(/\\/g, '/').endsWith(`/${localPath}`),
+      );
+      if (!isIncluded) missing.add(source);
+    }
+  }
+
+  return Array.from(missing);
 }
 
 function mergeArtifactOutputs(...outputs: string[]): string {
@@ -157,7 +197,9 @@ export class EngineeringAgent extends BaseAgent {
 - Link styles.css and script.js from index.html using relative paths; load the script with defer.
 - Implement at least two useful, working interactions that fit the requested site (for example: a mobile navigation toggle, product filtering, an FAQ accordion, or validated form feedback). Do not add dead buttons or placeholder handlers.
 - Keep interactions keyboard accessible, respect reduced-motion preferences, and avoid console errors. The page must remain usable if JavaScript is unavailable.
-- Finish the visual design, not just the markup: use a cohesive palette and typography, responsive layouts, consistent spacing, visible focus states, and polished hover/active states. Make every section and control look intentional at desktop and mobile sizes.
+- Finish the visual design, not just the markup: use a cohesive palette and typography, a centered max-width container, a consistent spacing scale, and deliberate grid/flex alignment. Explicitly style navigation, cards, buttons, form labels/inputs, lists, and footer; never leave browser-default controls or bullets in the finished page.
+- Use consistent component sizing and image aspect ratios with object-fit: cover. Every image must point to a real emitted asset or a stable direct HTTPS image URL; never guess local image paths or leave empty image blocks.
+- Add restrained motion: transition interactive states, animate the hero or cards on entry with CSS keyframes, and disable/reduce motion under prefers-reduced-motion. Make the page polished at desktop and mobile sizes.
 `
       : '';
 
@@ -345,15 +387,19 @@ Keep output focused — only necessary files.`;
 
       if (isVanillaFrontend) {
         const missingFiles = getMissingStaticWebsiteFiles(response.content);
-        if (missingFiles.length > 0) {
+        const missingImages = getMissingLocalImageReferences(response.content);
+        if (missingFiles.length > 0 || missingImages.length > 0) {
           const repairResponse = await this.chatForTask(
             [
               {
                 role: 'user',
-                content: `The previous response was incomplete: it did not provide a complete, linked static website.
+                content: `The previous response was incomplete: its static website is missing required files, responsive motion styling, or valid image assets.
 
-Regenerate the following files as path-tagged code fences: ${missingFiles.join(', ')}.
-The complete project must contain index.html, styles.css, and script.js. index.html must link the stylesheet and load the JavaScript with defer. Preserve the requested design and make the page fully styled, responsive, accessible, and functional.
+Regenerate these files as path-tagged code fences: ${missingFiles.join(', ') || 'the files needed to fix the issues below'}.
+The complete project must contain index.html, styles.css, and script.js. index.html must link the stylesheet and load the JavaScript with defer. The CSS must include responsive layouts, deliberate spacing and alignment for every section and control, subtle transitions, and at least one restrained keyframe animation; respect prefers-reduced-motion.
+These local image paths are referenced but were not included in the project: ${missingImages.join(', ') || 'none'}.
+Fix every missing image by either including a real local image/SVG file at its referenced path or replacing the reference with a stable direct HTTPS image URL. Never leave a guessed local path or a blank image placeholder.
+Preserve the requested design and make the page fully styled, responsive, accessible, and functional.
 Use these existing project files as context. Replace a file only if you include its complete corrected contents:
 
 ${response.content}
@@ -365,9 +411,10 @@ Return code fences only. Do not return prose or a JSON summary.`,
           );
           const repairedContent = mergeArtifactOutputs(response.content, repairResponse.content);
           const stillMissing = getMissingStaticWebsiteFiles(repairedContent);
-          if (stillMissing.length > 0) {
+          const stillMissingImages = getMissingLocalImageReferences(repairedContent);
+          if (stillMissing.length > 0 || stillMissingImages.length > 0) {
             throw new Error(
-              `Static website is incomplete after repair; missing or unlinked files: ${stillMissing.join(', ')}`,
+              `Static website is incomplete after repair; missing or unlinked files: ${stillMissing.join(', ') || 'none'}; unresolved local images: ${stillMissingImages.join(', ') || 'none'}`,
             );
           }
 

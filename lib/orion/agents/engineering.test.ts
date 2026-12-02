@@ -18,7 +18,12 @@ const htmlOnly = `\`\`\`html path="index.html"
 const completeWebsite = `${htmlOnly}
 
 \`\`\`css path="styles.css"
-body { font-family: system-ui; }
+* { box-sizing: border-box; }
+body { margin: 0; font-family: system-ui; }
+.card { transition: transform 180ms ease; animation: fade-up 400ms ease both; }
+@keyframes fade-up { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
+@media (max-width: 700px) { .grid { grid-template-columns: 1fr; } }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; } }
 \`\`\`
 
 \`\`\`javascript path="script.js"
@@ -82,5 +87,44 @@ describe('EngineeringAgent static website output', () => {
     await agent.execute(context);
 
     expect(chat).toHaveBeenCalledTimes(1);
+  });
+
+  it('repairs local image references when their assets were not emitted', async () => {
+    const { agent, client, context } = createStaticWebsiteAgent();
+    const missingImageWebsite = completeWebsite.replace(
+      '<h1>ElectronicsFactory</h1>',
+      '<img src="/images/laptop.jpg" alt="Laptop"><h1>ElectronicsFactory</h1>',
+    );
+    const repairedWebsite = completeWebsite.replace(
+      '<h1>ElectronicsFactory</h1>',
+      '<img src="https://images.unsplash.com/photo-1496181133206-80ce9b88a853" alt="Laptop"><h1>ElectronicsFactory</h1>',
+    );
+    const chat = vi
+      .spyOn(client, 'chat')
+      .mockResolvedValueOnce({ content: missingImageWebsite })
+      .mockResolvedValueOnce({ content: repairedWebsite });
+
+    await agent.execute(context);
+
+    expect(chat).toHaveBeenCalledTimes(2);
+    expect(chat.mock.calls[1][1][0].content).toContain('/images/laptop.jpg');
+    expect(chat.mock.calls[1][1][0].content).toContain('stable direct HTTPS image URL');
+  });
+
+  it('repairs static-site CSS that has no responsive keyframe animation', async () => {
+    const { agent, client, context } = createStaticWebsiteAgent();
+    const unanimatedWebsite = completeWebsite.replace(
+      '@keyframes fade-up { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }',
+      '',
+    );
+    const chat = vi
+      .spyOn(client, 'chat')
+      .mockResolvedValueOnce({ content: unanimatedWebsite })
+      .mockResolvedValueOnce({ content: completeWebsite });
+
+    await agent.execute(context);
+
+    expect(chat).toHaveBeenCalledTimes(2);
+    expect(chat.mock.calls[1][1][0].content).toContain('responsive layouts');
   });
 });
