@@ -66,7 +66,7 @@ const STATIC_HTML_FRONTEND_TASKS: TaskTemplate[] = [
   {
     id: 'eng_static_website',
     description:
-      'Build the complete website as static index.html, styles.css, and optional script.js files; do not use any framework or build tooling',
+      'Build the complete website as static index.html, styles.css, and script.js files. Include working, accessible JavaScript interactions and link the script from index.html; do not use any framework or build tooling.',
     priority: 'high',
     assignedTo: 'engineering',
     skill: 'static_site_development',

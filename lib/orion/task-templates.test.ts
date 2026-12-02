@@ -8,6 +8,8 @@ describe('frontend task templates', () => {
     expect(tasks).toHaveLength(1);
     expect(tasks[0].assignedTo).toBe('engineering');
     expect(tasks[0].description).toContain('static index.html, styles.css');
+    expect(tasks[0].description).toContain('and script.js files');
+    expect(tasks[0].description).toContain('working, accessible JavaScript interactions');
     expect(tasks[0].description).toContain('do not use any framework or build tooling');
   });
 

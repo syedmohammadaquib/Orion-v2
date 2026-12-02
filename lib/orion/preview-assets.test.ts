@@ -39,6 +39,51 @@ describe('inlineLocalAssets', () => {
     expect(result).not.toContain('src="/images/cake.svg"');
   });
 
+  it('inlines nested project assets regardless of stylesheet attribute order', () => {
+    const vfs = {
+      'assets/css/styles.css': {
+        content: 'body { color: rebeccapurple; }',
+        language: 'css',
+      },
+      'assets/js/main.js': {
+        content: 'document.documentElement.dataset.ready = "true";',
+        language: 'javascript',
+      },
+    };
+    const html = `
+      <link href="assets/css/styles.css" rel="stylesheet">
+      <script defer src="assets/js/main.js"></script>
+    `;
+
+    const result = inlineLocalAssets(html, vfs);
+
+    expect(result).toContain('body { color: rebeccapurple; }');
+    expect(result).toContain('document.documentElement.dataset.ready = "true";');
+    expect(result).not.toContain('href="assets/css/styles.css"');
+    expect(result).not.toContain('src="assets/js/main.js"');
+  });
+
+  it('includes project CSS and JavaScript when the HTML does not link them', () => {
+    const vfs = {
+      'assets/css/styles.css': {
+        content: 'body { background: lavender; }',
+        language: 'css',
+      },
+      'assets/js/main.js': {
+        content: 'document.body.dataset.ready = "true";',
+        language: 'javascript',
+      },
+    };
+    const html = '<html><head></head><body><main>Hello</main></body></html>';
+
+    const result = inlineLocalAssets(html, vfs);
+
+    expect(result).toContain('<style data-orion-inlined="assets/css/styles.css">');
+    expect(result).toContain('body { background: lavender; }');
+    expect(result).toContain('<script data-orion-inlined="assets/js/main.js">');
+    expect(result).toContain('document.body.dataset.ready = "true";');
+  });
+
   it('leaves remote image URLs intact', () => {
     const html = '<img src="https://images.example.test/cake.jpg" alt="Cake">';
 

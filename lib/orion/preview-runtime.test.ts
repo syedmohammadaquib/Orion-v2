@@ -18,6 +18,23 @@ describe('artifact preview selection', () => {
 
   });
 
+  it('previews HTML projects with assets/js/main.js instead of mistaking them for React', () => {
+    expect(
+      selectPreview(
+        files({
+          'index.html':
+            '<link rel="stylesheet" href="assets/css/styles.css"><script src="assets/js/main.js" defer></script>',
+          'assets/css/styles.css': 'body { color: rebeccapurple; }',
+          'assets/js/main.js': 'document.documentElement.dataset.ready = "true";',
+        }),
+        { framework: 'html', previewFile: 'index.html' },
+      ),
+    ).toEqual({
+      kind: 'html',
+      path: 'index.html',
+    });
+  });
+
   it('shows React projects in source-preview mode rather than attempting browser compilation', () => {
     expect(
       selectPreview(

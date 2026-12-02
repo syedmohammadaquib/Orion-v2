@@ -3,6 +3,53 @@ import { AgentContext, AgentResponse } from '../types';
 import { OpenRouterClient } from '../openrouter-client';
 import { SharedMemory } from '../shared-memory';
 import { formatRetrievedContext, InMemoryRagIndex } from '../rag';
+import { ArtifactParser } from '../artifact-engine/artifact-parser';
+
+const STATIC_WEBSITE_FILES = ['index.html', 'styles.css', 'script.js'];
+
+function getMissingStaticWebsiteFiles(output: string): string[] {
+  const artifacts = new ArtifactParser().parse(output);
+  const filesByName = new Map(
+    artifacts.map((artifact) => [
+      artifact.path.split('/').pop()?.toLowerCase() || artifact.path.toLowerCase(),
+      artifact,
+    ]),
+  );
+  const missing = STATIC_WEBSITE_FILES.filter((path) => !filesByName.has(path));
+  const html = filesByName.get('index.html')?.content ?? '';
+  const hasStylesheetLink =
+    /<link\b(?=[^>]*\brel=["']stylesheet["'])(?=[^>]*\bhref=["'][^"']+\.css(?:[?#][^"']*)?["'])[^>]*>/i.test(
+      html,
+    );
+  const hasScriptLink =
+    /<script\b(?=[^>]*\bsrc=["'][^"']+\.js(?:[?#][^"']*)?["'])[^>]*>\s*<\/script>/i.test(
+      html,
+    );
+
+  if (!hasStylesheetLink || !hasScriptLink) {
+    missing.push('index.html');
+  }
+
+  return [...new Set(missing)];
+}
+
+function mergeArtifactOutputs(...outputs: string[]): string {
+  const files = new Map<string, { language: string; content: string }>();
+  const parser = new ArtifactParser();
+
+  for (const output of outputs) {
+    for (const artifact of parser.parse(output)) {
+      files.set(artifact.path, artifact);
+    }
+  }
+
+  return Array.from(files.entries())
+    .map(
+      ([path, artifact]) =>
+        `\`\`\`${artifact.language} path="${path}"\n${artifact.content}\n\`\`\``,
+    )
+    .join('\n\n');
+}
 
 const ENGINEERING_TOOLS = [
   {
@@ -58,6 +105,9 @@ export class EngineeringAgent extends BaseAgent {
       /\b(?:website|web\s+site|webpage|web\s+page|landing\s+page|homepage|home\s+page)\b/i.test(
         objective,
       );
+    const isVanillaFrontend =
+      intentClassification?.intent === 'FRONTEND_ONLY' &&
+      intentClassification?.framework === 'HTML/CSS/JS';
     const target = intentClassification?.target;
     const goal = intentClassification?.goal;
 
@@ -93,8 +143,21 @@ export class EngineeringAgent extends BaseAgent {
 - Keep invented reviews, awards, statistics, and business claims clearly illustrative; do not present fabricated facts as verified.
 - Establish a deliberate visual direction: coordinated palette, expressive typography, clear hierarchy, generous spacing, polished responsive layouts, and subtle interactions. Do not settle for a flat gray hero with unstyled sections.
 - Use imagery that directly matches the requested business and content, with meaningful alt text. Prefer stable, direct image URLs from a reputable image host when no image file is emitted. Never use random image feeds or guessed local paths such as /images/hero-bg.jpg; reference local images only when those files are included in the output.
+- Make the first viewport feel finished: show a complete hero with a clear headline and call to action, align content to a consistent responsive container, and avoid oversized blank image blocks, clipped headings, or large empty gaps. Give every section its own clear hierarchy and intentional spacing.
 - The generated site is previewed inside an iframe: use #section links for same-page navigation and relative paths only for emitted project files. Avoid root-relative paths such as /index.html or /images/... because they resolve against Orion's server and can return 404.
-- Provide graceful color/gradient fallbacks behind imagery and ensure the page remains attractive if a remote image cannot load.
+- Provide graceful color/gradient fallbacks behind imagery and ensure the page remains attractive if a remote image cannot load. Do not rely on a remote image to provide the page's only visual interest.
+`
+      : '';
+
+    const vanillaFrontendText = isVanillaFrontend
+      ? `
+
+## REQUIRED STATIC HTML/CSS/JAVASCRIPT DELIVERABLES
+- Always emit all three files: index.html, styles.css, and script.js. Do not omit script.js or replace it with inline JavaScript.
+- Link styles.css and script.js from index.html using relative paths; load the script with defer.
+- Implement at least two useful, working interactions that fit the requested site (for example: a mobile navigation toggle, product filtering, an FAQ accordion, or validated form feedback). Do not add dead buttons or placeholder handlers.
+- Keep interactions keyboard accessible, respect reduced-motion preferences, and avoid console errors. The page must remain usable if JavaScript is unavailable.
+- Finish the visual design, not just the markup: use a cohesive palette and typography, responsive layouts, consistent spacing, visible focus states, and polished hover/active states. Make every section and control look intentional at desktop and mobile sizes.
 `
       : '';
 
@@ -126,6 +189,7 @@ ${skill ? `ASSIGNED SKILL: ${skill}\nOnly generate files for this skill area.` :
 
 ${expertiseText}
 ${websiteQualityText}
+${vanillaFrontendText}
 ${frameworkInfo}
 ${targetInfo}
 ${goalInfo}
@@ -142,7 +206,7 @@ ${projectAnalysisInfo}
 **Static HTML**
 - index.html
 - styles.css (or css/styles.css)
-- script.js (optional)
+- script.js (required for explicit HTML/CSS/JS requests; otherwise include it when the site has interactions)
 
 **Vite + React**
 - package.json
@@ -207,6 +271,13 @@ export default function App() { return <main>Hello</main> }
       const taskDescription = (taskData as any)?.description || '';
       const lastPlan = this.sharedMemory.get('last_plan') as any;
       const objective = lastPlan?.objective || '';
+      const intentClassification = this.sharedMemory.get('intent_classification') as
+        | { intent?: string; framework?: string }
+        | undefined;
+      const isVanillaFrontend =
+        assignedSkill === 'static_site_development' ||
+        (intentClassification?.intent === 'FRONTEND_ONLY' &&
+          intentClassification.framework === 'HTML/CSS/JS');
       const systemPrompt = this.getSystemPrompt(assignedSkill);
 
       const userMessage = `User objective: ${objective}
@@ -222,7 +293,7 @@ If you only return JSON / prose with no fences, the workspace will have zero fil
 Keep output focused — only necessary files.`;
       const ragIndex = this.sharedMemory.get('rag_index');
       const hasResearch = ragIndex instanceof InMemoryRagIndex;
-      const response = hasResearch
+      let response = hasResearch
         ? await this.chatWithToolsForTask(
             [{ role: 'user', content: userMessage }],
             systemPrompt,
@@ -271,6 +342,54 @@ Keep output focused — only necessary files.`;
             },
           )
         : await this.chatForTask([{ role: 'user', content: userMessage }], systemPrompt);
+
+      if (isVanillaFrontend) {
+        const missingFiles = getMissingStaticWebsiteFiles(response.content);
+        if (missingFiles.length > 0) {
+          const repairResponse = await this.chatForTask(
+            [
+              {
+                role: 'user',
+                content: `The previous response was incomplete: it did not provide a complete, linked static website.
+
+Regenerate the following files as path-tagged code fences: ${missingFiles.join(', ')}.
+The complete project must contain index.html, styles.css, and script.js. index.html must link the stylesheet and load the JavaScript with defer. Preserve the requested design and make the page fully styled, responsive, accessible, and functional.
+Use these existing project files as context. Replace a file only if you include its complete corrected contents:
+
+${response.content}
+
+Return code fences only. Do not return prose or a JSON summary.`,
+              },
+            ],
+            systemPrompt,
+          );
+          const repairedContent = mergeArtifactOutputs(response.content, repairResponse.content);
+          const stillMissing = getMissingStaticWebsiteFiles(repairedContent);
+          if (stillMissing.length > 0) {
+            throw new Error(
+              `Static website is incomplete after repair; missing or unlinked files: ${stillMissing.join(', ')}`,
+            );
+          }
+
+          response = {
+            ...repairResponse,
+            content: repairedContent,
+            usage:
+              response.usage && repairResponse.usage
+                ? {
+                    prompt_tokens:
+                      response.usage.prompt_tokens + repairResponse.usage.prompt_tokens,
+                    completion_tokens:
+                      response.usage.completion_tokens + repairResponse.usage.completion_tokens,
+                    total_tokens: response.usage.total_tokens + repairResponse.usage.total_tokens,
+                  }
+                : response.usage ?? repairResponse.usage,
+            toolsUsed: [
+              ...new Set([...(response.toolsUsed ?? []), ...(repairResponse.toolsUsed ?? [])]),
+            ],
+          };
+        }
+      }
 
       // CRITICAL: keep the full model output (fences + summary).
       // Never replace fences with the JSON "result" string — that drops all files.

@@ -49,8 +49,11 @@ export function selectPreview(
     manifest?.framework === 'react' ||
     manifest?.framework === 'vite' ||
     Boolean(dependencies.react) ||
-    Object.keys(files).some((path) =>
-      /(^|\/)(?:main|index|App)\.(?:tsx|ts|jsx|js)$/.test(path),
+    Object.entries(files).some(
+      ([path, file]) =>
+        /(^|\/)[^/]+\.(?:tsx|jsx)$/.test(path) ||
+        /\bfrom\s+['"]react(?:-dom)?(?:\/[^'"]*)?['"]/.test(file.content) ||
+        /\b(?:React\.createElement|createRoot\s*\(|hydrateRoot\s*\()/.test(file.content),
     );
   if (isReact) return { kind: 'unsupported', framework: 'react' };
 
