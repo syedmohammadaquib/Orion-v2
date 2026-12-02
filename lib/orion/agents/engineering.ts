@@ -51,6 +51,13 @@ export class EngineeringAgent extends BaseAgent {
     const intentClassification = this.sharedMemory.get('intent_classification') as any;
     const isUIClone = intentClassification?.intent === 'UI_CLONE';
     const framework = intentClassification?.framework;
+    const plan = this.sharedMemory.get('last_plan') as { objective?: string } | undefined;
+    const objective = plan?.objective ?? '';
+    const isPublicWebsite =
+      intentClassification?.intent === 'FRONTEND_ONLY' &&
+      /\b(?:website|web\s+site|webpage|web\s+page|landing\s+page|homepage|home\s+page)\b/i.test(
+        objective,
+      );
     const target = intentClassification?.target;
     const goal = intentClassification?.goal;
 
@@ -75,6 +82,21 @@ export class EngineeringAgent extends BaseAgent {
 - Responsive web design
 - JavaScript for interactivity (only when needed)`;
     }
+
+    const websiteQualityText = isPublicWebsite
+      ? `
+
+## PUBLIC WEBSITE DESIGN AND CONTENT CONTRACT
+- Build a finished, visually distinctive, responsive website with substantial domain-specific content—not a bare hero, wireframe, or generic template.
+- Include at least six useful sections suited to the request, such as navigation, a strong hero, products/services, brand story, benefits, testimonials, FAQs, ordering/contact details, and a complete footer.
+- Write realistic, varied copy for every section. For a shop, include at least four named offerings with concise descriptions and clearly hypothetical prices. Avoid lorem ipsum, TODOs, empty sections, repeated filler, and vague placeholder labels.
+- Keep invented reviews, awards, statistics, and business claims clearly illustrative; do not present fabricated facts as verified.
+- Establish a deliberate visual direction: coordinated palette, expressive typography, clear hierarchy, generous spacing, polished responsive layouts, and subtle interactions. Do not settle for a flat gray hero with unstyled sections.
+- Use imagery that directly matches the requested business and content, with meaningful alt text. Prefer stable, direct image URLs from a reputable image host when no image file is emitted. Never use random image feeds or guessed local paths such as /images/hero-bg.jpg; reference local images only when those files are included in the output.
+- The generated site is previewed inside an iframe: use #section links for same-page navigation and relative paths only for emitted project files. Avoid root-relative paths such as /index.html or /images/... because they resolve against Orion's server and can return 404.
+- Provide graceful color/gradient fallbacks behind imagery and ensure the page remains attractive if a remote image cannot load.
+`
+      : '';
 
     let frameworkInfo = '';
     if (framework) {
@@ -103,6 +125,7 @@ export class EngineeringAgent extends BaseAgent {
 ${skill ? `ASSIGNED SKILL: ${skill}\nOnly generate files for this skill area.` : ''}
 
 ${expertiseText}
+${websiteQualityText}
 ${frameworkInfo}
 ${targetInfo}
 ${goalInfo}

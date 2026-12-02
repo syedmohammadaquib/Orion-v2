@@ -62,6 +62,17 @@ const FRAMEWORK_BASED_FRONTEND_TASKS: TaskTemplate[] = [
   },
 ];
 
+const STATIC_HTML_FRONTEND_TASKS: TaskTemplate[] = [
+  {
+    id: 'eng_static_website',
+    description:
+      'Build the complete website as static index.html, styles.css, and optional script.js files; do not use any framework or build tooling',
+    priority: 'high',
+    assignedTo: 'engineering',
+    skill: 'static_site_development',
+  },
+];
+
 export const INTENT_TASK_TEMPLATES: Record<IntentType, IntentTaskTemplate> = {
   UI_CLONE: {
     intent: 'UI_CLONE',
@@ -378,10 +389,14 @@ export const INTENT_TASK_TEMPLATES: Record<IntentType, IntentTaskTemplate> = {
   },
 };
 
-export function getTasksForIntent(intent: IntentType): Task[] {
+export function getTasksForIntent(intent: IntentType, framework?: string | null): Task[] {
   const template = INTENT_TASK_TEMPLATES[intent];
+  const taskTemplates =
+    intent === 'FRONTEND_ONLY' && framework === 'HTML/CSS/JS'
+      ? STATIC_HTML_FRONTEND_TASKS
+      : template.tasks;
   
-  return template.tasks.map((taskTemplate) => ({
+  return taskTemplates.map((taskTemplate) => ({
     id: taskTemplate.id,
     description: taskTemplate.description,
     priority: taskTemplate.priority,

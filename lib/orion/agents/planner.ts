@@ -45,7 +45,7 @@ NEVER generate content outside the constraints of the detected intent.`;
       const classification = this.intentClassifier.classify(objective);
 
       // Get tasks based on the classified intent
-      const tasks = getTasksForIntent(classification.intent);
+      const tasks = getTasksForIntent(classification.intent, classification.framework);
       const constraints = getConstraintsForIntent(classification.intent);
       const skippedAgents = getSkippedAgentsForIntent(classification.intent);
 

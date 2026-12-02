@@ -11,56 +11,12 @@ import {
 } from 'lucide-react';
 import { selectPreview } from './preview-runtime';
 import { getRunInstructions } from './run-instructions';
+import { inlineLocalAssets } from './preview-assets';
 
 interface PreviewPanelProps {
   vfs: Record<string, { content: string; language: string }>;
   manifest: any;
   onOpenCode: () => void;
-}
-
-function normalizeVfsPath(path: string): string {
-  return path.replace(/^\.?\//, '').replace(/\\/g, '/');
-}
-
-function findVfsContent(
-  vfs: Record<string, { content: string; language: string }>,
-  href: string,
-): string | null {
-  const cleaned = normalizeVfsPath(href.split('?')[0].split('#')[0]);
-  if (vfs[cleaned]?.content != null) return vfs[cleaned].content;
-  const hit = Object.entries(vfs).find(
-    ([path]) => path === cleaned || path.endsWith(`/${cleaned}`) || path.endsWith(cleaned),
-  );
-  return hit ? hit[1].content : null;
-}
-
-function inlineLocalAssets(
-  html: string,
-  vfs: Record<string, { content: string; language: string }>,
-): string {
-  let out = html;
-
-  out = out.replace(
-    /<link\b[^>]*\brel=["']stylesheet["'][^>]*\bhref=["']([^"']+)["'][^>]*>/gi,
-    (full, href: string) => {
-      if (/^https?:\/\//i.test(href) || href.startsWith('data:')) return full;
-      const css = findVfsContent(vfs, href);
-      if (css == null) return `<!-- missing stylesheet: ${href} -->`;
-      return `<style data-orion-inlined="${href}">\n${css}\n</style>`;
-    },
-  );
-
-  out = out.replace(
-    /<script\b([^>]*)\bsrc=["']([^"']+)["']([^>]*)>\s*<\/script>/gi,
-    (full, pre: string, src: string, post: string) => {
-      if (/^https?:\/\//i.test(src) || src.startsWith('data:')) return full;
-      const js = findVfsContent(vfs, src);
-      if (js == null) return `<!-- missing script: ${src} -->`;
-      return `<script${pre}${post} data-orion-inlined="${src}">\n${js}\n</script>`;
-    },
-  );
-
-  return out;
 }
 
 export function PreviewPanel({ vfs, manifest, onOpenCode }: PreviewPanelProps) {

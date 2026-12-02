@@ -1,6 +1,8 @@
 'use client';
 
 import { useMemo } from 'react';
+import { motion, useReducedMotion } from 'framer-motion';
+import { Code2 } from 'lucide-react';
 
 interface FileNode {
   name: string;
@@ -22,6 +24,7 @@ export function CodeEditor({ file }: CodeEditorProps) {
     const content = file?.content ?? '';
     return content.length > 0 ? content.split(/\r?\n/) : [''];
   }, [file?.content]);
+  const prefersReducedMotion = useReducedMotion();
 
   if (!file || file.type === 'folder') {
     return (
@@ -35,29 +38,38 @@ export function CodeEditor({ file }: CodeEditorProps) {
   }
 
   return (
-    <div className="h-full flex flex-col min-h-0">
-      <div className="h-9 shrink-0 bg-orion-elevated/60 border-b border-orion-hairline flex items-center justify-between px-3">
-        <span className="text-xs font-mono text-muted-foreground truncate">{file.name}</span>
-        <span className="text-[10px] font-mono text-muted-foreground/70 uppercase tracking-wide">
+    <div className="flex h-full min-h-0 flex-col">
+      <div className="flex h-11 shrink-0 items-center justify-between border-b border-orion-hairline/70 bg-orion-elevated/45 px-4">
+        <div className="flex min-w-0 items-center gap-2.5">
+          <Code2 className="h-4 w-4 shrink-0 text-orion-ink" />
+          <span className="truncate font-mono text-xs font-medium text-orion-paper">{file.name}</span>
+        </div>
+        <span className="ml-3 shrink-0 rounded-full border border-orion-hairline/70 px-2 py-1 text-[9px] font-semibold uppercase tracking-[0.12em] text-muted-foreground">
           {file.language || file.name.split('.').pop() || 'text'}
         </span>
       </div>
-      <div className="flex-1 min-h-0 overflow-auto bg-[#0f1218]">
+      <motion.div
+        key={file.name}
+        initial={prefersReducedMotion ? false : { opacity: 0, y: 6 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.22, ease: 'easeOut' }}
+        className="min-h-0 flex-1 overflow-auto bg-orion-surface"
+      >
         <table className="w-full border-collapse font-mono text-[13px] leading-5">
           <tbody>
             {lines.map((line, i) => (
-              <tr key={i} className="hover:bg-white/[0.03]">
-                <td className="select-none align-top text-right pr-3 pl-3 py-0 text-muted-foreground/40 w-12 border-r border-white/5 sticky left-0 bg-[#0f1218]">
+              <tr key={i} className="transition-colors duration-150 hover:bg-orion-ink/5">
+                <td className="sticky left-0 w-12 select-none border-r border-orion-hairline/70 bg-orion-elevated/35 py-0 pl-3 pr-3 text-right align-top text-muted-foreground/60">
                   {i + 1}
                 </td>
-                <td className="align-top pl-3 pr-4 py-0 text-[#d7dde8] whitespace-pre">
+                <td className="whitespace-pre py-0 pl-3 pr-4 align-top text-foreground">
                   {line.length > 0 ? line : ' '}
                 </td>
               </tr>
             ))}
           </tbody>
         </table>
-      </div>
+      </motion.div>
     </div>
   );
 }

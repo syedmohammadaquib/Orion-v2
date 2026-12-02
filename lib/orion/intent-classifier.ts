@@ -155,6 +155,9 @@ export class IntentClassifier {
         break;
       }
     }
+    if (/\bhtml\b/.test(lowerPrompt) && /\bcss\b/.test(lowerPrompt)) {
+      framework = 'HTML/CSS/JS';
+    }
 
     // Step 2: Extract target URL
     let target: string | null = null;
@@ -171,6 +174,19 @@ export class IntentClassifier {
     }
 
     const hasFrontendFramework = !!framework;
+    const isWebsiteRequest =
+      /\b(?:website|web\s+site|webpage|web\s+page|landing\s+page|homepage|home\s+page)\b/.test(
+        lowerPrompt,
+      );
+    const hasExplicitCloneIntent = [
+      'clone',
+      'recreate',
+      'copy',
+      'replicate',
+      'duplicate',
+      'based on',
+      'similar to',
+    ].some((keyword) => lowerPrompt.includes(keyword));
 
     // Check for backend keywords to see if it's full stack
     const backendKeywords = ['api', 'database', 'auth', 'authentication', 'backend', 'server'];
@@ -214,6 +230,9 @@ export class IntentClassifier {
 
     // If we have frontend framework and no backend, force FRONTEND_ONLY
     if (hasFrontendFramework && !hasBackend) {
+      bestIntent = 'FRONTEND_ONLY';
+    }
+    if (isWebsiteRequest && !hasBackend && !target && !hasExplicitCloneIntent) {
       bestIntent = 'FRONTEND_ONLY';
     }
     // If we have frontend framework and backend, force FULL_STACK_APP

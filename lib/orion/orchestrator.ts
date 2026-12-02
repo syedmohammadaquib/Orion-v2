@@ -92,8 +92,10 @@ export class Orchestrator {
         tasks: wave.map((t) => t.id),
       });
 
-      // Execute wave with allSettled so one failure does not reject the wave
-      await Promise.allSettled(wave.map((task) => this.executeTaskWithRetry(plan, task, priority)));
+      // Share the account's available-credit budget and agent runtime safely.
+      for (const task of wave) {
+        await this.executeTaskWithRetry(plan, task, priority);
+      }
 
       this.notifyUpdate('wave_complete', {
         waveNumber: waveIndex + 1,
@@ -104,7 +106,7 @@ export class Orchestrator {
 
   private buildExecutionWaves(tasks: Task[]): Task[][] {
     /**
-     * Group tasks into waves so that tasks within one wave can run concurrently.
+     * Group tasks into waves by agent type and execution dependency.
      * 
      * Current strategy: group by agent type, but keep research before engineering
      * so the engineering agent can use the research agent's analysis from shared memory.
@@ -114,7 +116,8 @@ export class Orchestrator {
      * Wave 2: marketing (optional, can run independently)
      * Wave N: anything else (planner tasks etc.)
      *
-     * Within each wave, all tasks run in parallel via Promise.all.
+     * Tasks within each wave run sequentially to avoid overlapping credit reservations
+     * and concurrent mutation of the shared agent runtime.
      */
     const waves: Task[][] = [];
 
@@ -271,7 +274,9 @@ export class Orchestrator {
       } catch (error) {
         lastError = error instanceof Error ? error : new Error('Unknown error');
 
-        if (attempt < maxRetries) {
+        const isCreditLimitError =
+          /\b402\b/i.test(lastError.message) || /available credits/i.test(lastError.message);
+        if (attempt < maxRetries && !isCreditLimitError) {
           await new Promise((resolve) => setTimeout(resolve, 1000));
           continue;
         }

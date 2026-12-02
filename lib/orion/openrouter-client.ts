@@ -68,6 +68,10 @@ export function extractAffordableMaxTokens(errorMessage: string): number | null 
   return null;
 }
 
+export function isInFlightCreditLimitError(errorMessage: string): boolean {
+  return /\b402\b/i.test(errorMessage) && /in[- ]flight requests/i.test(errorMessage);
+}
+
 export function clampMaxTokens(requested: number, affordable?: number | null): number {
   const envCap = Number(process.env.ORION_MAX_TOKENS);
   const hardCap =
@@ -247,7 +251,8 @@ export class OpenRouterClient {
           msg.includes('503') ||
           msg.includes('timeout') ||
           msg.includes('network') ||
-          msg.includes('404');
+          msg.includes('404') ||
+          isInFlightCreditLimitError(msg);
 
         if (!isRetryable || attempt === MAX_RETRIES - 1) break;
 
@@ -256,7 +261,7 @@ export class OpenRouterClient {
           continue;
         }
 
-        const backoff = Math.pow(2, attempt) * 1000;
+        const backoff = Math.pow(2, attempt) * (isInFlightCreditLimitError(msg) ? 5000 : 1000);
         console.warn(
           `[OpenRouterClient] Retry ${attempt + 1}/${MAX_RETRIES} after ${backoff}ms — ${msg}`,
         );

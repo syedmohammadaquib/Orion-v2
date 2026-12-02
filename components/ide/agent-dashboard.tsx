@@ -48,7 +48,7 @@ interface TaskMetricDetail {
 }
 
 interface AgentMetrics {
-  status: 'idle' | 'running' | 'completed' | 'error';
+  status: 'idle' | 'running' | 'completed' | 'error' | 'planned' | 'skipped';
   model: string;
   tokens: number;
   latency: number;
@@ -91,7 +91,7 @@ export function AgentDashboard({ plan, state, summary, memory, metrics }: AgentD
 
   const getModelName = (agentId: string): string => {
     const models: Record<string, string> = {
-      planner: 'deepseek/deepseek-chat',
+      planner: 'Task planner',
       engineering: 'deepseek/deepseek-chat',
       research: 'deepseek/deepseek-r1',
       marketing: 'google/gemini-2.5-flash',
@@ -106,14 +106,18 @@ export function AgentDashboard({ plan, state, summary, memory, metrics }: AgentD
     const failedTasks = tasks.filter((t) => t.status === 'failed');
 
     if (tasks.length === 0) {
+      const skippedAgents = Array.isArray(memory.skipped_agents)
+        ? memory.skipped_agents
+        : [];
+      const isSkipped = skippedAgents.includes(agentId);
       return {
-        status: 'idle',
-        model: getModelName(agentId),
+        status: agentId === 'planner' && plan ? 'planned' : isSkipped ? 'skipped' : 'idle',
+        model: isSkipped ? 'Not assigned' : getModelName(agentId),
         tokens: 0,
         latency: 0,
         confidence: 0,
         cost: 0,
-        isEstimated: true,
+        isEstimated: false,
         tasksDetail: [],
       };
     }
@@ -243,25 +247,25 @@ export function AgentDashboard({ plan, state, summary, memory, metrics }: AgentD
   );
 
   return (
-    <div className="h-full bg-orion-elevated/40 flex flex-col border-r border-orion-hairline">
-      <div className="px-4 py-3 border-b border-orion-hairline flex items-center justify-between gap-3">
+    <div className="flex h-full min-h-0 flex-col border-r border-orion-hairline/70 bg-orion-surface/75">
+      <div className="flex items-center justify-between gap-3 border-b border-orion-hairline/70 bg-orion-elevated/35 px-4 py-4">
         <div>
-          <h2 className="text-sm font-medium text-orion-paper">Agents</h2>
-          <p className="text-[11px] font-mono text-muted-foreground mt-0.5">
+          <h2 className="font-display text-base font-semibold text-orion-paper">Agents</h2>
+          <p className="mt-1 text-[10px] font-mono uppercase tracking-[0.12em] text-muted-foreground">
             {summary.completed}/{summary.totalTasks || 0} tasks · {progress}%
           </p>
         </div>
         {metrics && (
-          <div className="text-right text-[11px] font-mono text-muted-foreground">
-            <div>${(metrics.totalCost || 0).toFixed(4)}</div>
-            <div>{Math.round(metrics.totalLatency || 0)}ms</div>
+          <div className="text-right text-[10px] font-mono leading-5 text-muted-foreground">
+            <div>${(metrics.totalCost || 0).toFixed(4)} total</div>
+            <div>{Math.round(metrics.totalLatency || 0).toLocaleString()} ms</div>
           </div>
         )}
       </div>
 
-      <div className="h-1 bg-secondary/80">
+      <div className="h-1.5 bg-orion-hairline/50">
         <div
-          className="h-full bg-orion-ink transition-all duration-500"
+          className="h-full rounded-full bg-orion-ink transition-all duration-500"
           style={{ width: `${progress}%` }}
         />
       </div>
@@ -271,7 +275,6 @@ export function AgentDashboard({ plan, state, summary, memory, metrics }: AgentD
           {AGENTS.map((agent) => {
             const agentMetrics = getAgentMetrics(agent.id);
             const tasks = plan.tasks.filter((t) => t.assignedTo === agent.id);
-            if (tasks.length === 0 && agentMetrics.status === 'idle') return null;
 
             const expanded = expandedAgent === agent.id;
 
@@ -280,37 +283,37 @@ export function AgentDashboard({ plan, state, summary, memory, metrics }: AgentD
                 key={agent.id}
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
-                className="px-4 py-3"
+                className="px-4 py-4"
               >
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
                     <div className="flex items-center gap-2">
-                      <h3 className="text-sm font-medium text-foreground">{agent.name}</h3>
+                      <h3 className="font-display text-sm font-semibold text-orion-paper">{agent.name}</h3>
                       <StatusBadge status={agentMetrics.status} />
                       {agentMetrics.isEstimated && (
-                        <span className="text-[10px] text-muted-foreground/80">est.</span>
+                        <span className="text-[9px] uppercase tracking-wide text-muted-foreground/80">est.</span>
                       )}
                     </div>
-                    <p className="text-[11px] font-mono text-muted-foreground truncate mt-0.5">
+                    <p className="mt-1 truncate text-[10px] font-mono text-muted-foreground">
                       {agentMetrics.model}
                     </p>
                   </div>
                 </div>
 
-                <div className="mt-2.5 grid grid-cols-4 gap-2 text-[11px]">
-                  <Metric label="Latency" value={`${agentMetrics.latency.toLocaleString()}ms`} />
-                  <Metric label="Tokens" value={agentMetrics.tokens.toLocaleString()} />
-                  <Metric label="Conf." value={`${agentMetrics.confidence}%`} />
-                  <Metric label="Cost" value={`$${agentMetrics.cost.toFixed(4)}`} />
+                <div className="mt-3 grid grid-cols-4 gap-2 text-[10px]">
+                  <Metric label="Latency" value={tasks.length ? `${agentMetrics.latency.toLocaleString()}ms` : '—'} />
+                  <Metric label="Tokens" value={tasks.length ? agentMetrics.tokens.toLocaleString() : '—'} />
+                  <Metric label="Conf." value={tasks.length ? `${agentMetrics.confidence}%` : '—'} />
+                  <Metric label="Cost" value={tasks.length ? `$${agentMetrics.cost.toFixed(4)}` : '—'} />
                 </div>
 
                 <button
                   type="button"
                   onClick={() => setExpandedAgent(expanded ? null : agent.id)}
-                  className="mt-2 w-full flex items-center justify-between text-[11px] text-muted-foreground hover:text-orion-ink py-1"
+                  className="mt-3 flex w-full items-center justify-between border-t border-orion-hairline/70 pt-2.5 text-[10px] font-medium text-muted-foreground transition-colors hover:text-orion-ink"
                 >
                   <span>{expanded ? 'Hide details' : 'Details'}</span>
-                  {expanded ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
+                  {expanded ? <ChevronUp className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />}
                 </button>
 
                 <AnimatePresence>
@@ -325,7 +328,7 @@ export function AgentDashboard({ plan, state, summary, memory, metrics }: AgentD
                         {tasks.map((task) => (
                           <div
                             key={task.id}
-                            className="rounded-md border border-orion-hairline bg-orion-surface/60 p-2.5"
+                            className="border-l-2 border-orion-ink/40 bg-orion-elevated/35 py-2 pl-3 pr-2.5"
                           >
                             <div className="flex items-center justify-between gap-2 mb-1.5">
                               <p className="text-xs text-foreground truncate">{task.description}</p>
@@ -350,7 +353,7 @@ export function AgentDashboard({ plan, state, summary, memory, metrics }: AgentD
                         {agentMetrics.tasksDetail.map((detail, idx) => (
                           <div
                             key={`formula-${idx}`}
-                            className="text-[10px] font-mono text-muted-foreground/90 space-y-1 border border-orion-hairline/70 rounded-md p-2"
+                            className="space-y-1 border-l border-orion-hairline pl-3 text-[10px] font-mono text-muted-foreground/90"
                           >
                             <div>
                               latency: {detail.latency}ms
@@ -375,7 +378,7 @@ export function AgentDashboard({ plan, state, summary, memory, metrics }: AgentD
           })}
         </div>
 
-        <div className="px-4 py-3 border-t border-orion-hairline grid grid-cols-4 gap-2">
+        <div className="grid grid-cols-4 gap-2 border-t border-orion-hairline/70 bg-orion-elevated/25 px-4 py-4">
           <Stat label="Total" value={summary.totalTasks} />
           <Stat label="Done" value={summary.completed} />
           <Stat label="Failed" value={summary.failed} />
@@ -383,9 +386,11 @@ export function AgentDashboard({ plan, state, summary, memory, metrics }: AgentD
         </div>
 
         {Object.keys(memory).length > 0 && (
-          <div className="px-4 py-3 border-t border-orion-hairline">
-            <h3 className="text-xs font-medium text-muted-foreground mb-2">Shared memory</h3>
-            <pre className="text-[10px] font-mono text-muted-foreground overflow-auto max-h-36">
+          <div className="border-t border-orion-hairline/70 px-4 py-4">
+            <h3 className="mb-2 text-[10px] font-semibold uppercase tracking-[0.12em] text-muted-foreground">
+              Shared memory
+            </h3>
+            <pre className="max-h-36 overflow-auto text-[10px] font-mono text-muted-foreground">
               {JSON.stringify(memory, null, 2)}
             </pre>
           </div>
@@ -397,17 +402,19 @@ export function AgentDashboard({ plan, state, summary, memory, metrics }: AgentD
 
 function StatusBadge({ status }: { status: AgentMetrics['status'] }) {
   const config = {
-    idle: { text: 'text-muted-foreground', label: 'Idle' },
-    running: { text: 'text-orion-ink', label: 'Running' },
-    completed: { text: 'text-emerald-400/90', label: 'Done' },
-    error: { text: 'text-red-400/90', label: 'Error' },
+    idle: { tone: 'bg-secondary/60 text-muted-foreground', label: 'Idle' },
+    running: { tone: 'bg-orion-ink/10 text-orion-ink', label: 'Running' },
+    completed: { tone: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-300', label: 'Done' },
+    error: { tone: 'bg-destructive/10 text-destructive', label: 'Error' },
+    planned: { tone: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-300', label: 'Plan ready' },
+    skipped: { tone: 'bg-secondary/60 text-muted-foreground', label: 'Skipped' },
   };
-  const { text, label } = config[status];
+  const { tone, label } = config[status];
 
   return (
-    <span className={`inline-flex items-center gap-1 text-[10px] font-medium ${text}`}>
+    <span className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[9px] font-semibold ${tone}`}>
       {status === 'running' && <Loader2 className="w-3 h-3 animate-spin" />}
-      {status === 'completed' && <CheckCircle className="w-3 h-3" />}
+      {(status === 'completed' || status === 'planned') && <CheckCircle className="w-3 h-3" />}
       {status === 'error' && <XCircle className="w-3 h-3" />}
       {label}
     </span>
@@ -416,9 +423,9 @@ function StatusBadge({ status }: { status: AgentMetrics['status'] }) {
 
 function Metric({ label, value }: { label: string; value: string }) {
   return (
-    <div>
-      <p className="text-muted-foreground/80">{label}</p>
-      <p className="font-mono text-foreground tabular-nums truncate">{value}</p>
+    <div className="min-w-0">
+      <p className="text-[9px] font-medium uppercase tracking-wide text-muted-foreground/80">{label}</p>
+      <p className="mt-1 truncate font-mono text-[10px] font-medium tabular-nums text-foreground">{value}</p>
     </div>
   );
 }

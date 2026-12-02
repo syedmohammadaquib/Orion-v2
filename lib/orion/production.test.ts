@@ -1,9 +1,10 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import {
   normalizeModelSlug,
   OpenRouterClient,
   extractAffordableMaxTokens,
   clampMaxTokens,
+  isInFlightCreditLimitError,
 } from './openrouter-client';
 import { ArtifactParser } from './artifact-engine/artifact-parser';
 import { ArtifactNormalizer } from './artifact-engine/artifact-normalizer';
@@ -37,9 +38,68 @@ describe('OpenRouter credit / max_tokens helpers', () => {
     expect(extractAffordableMaxTokens(msg)).toBe(2383);
     expect(clampMaxTokens(8192, 2383)).toBe(2367);
   });
+
+  it('identifies temporary 402 errors caused by in-flight requests', () => {
+    expect(
+      isInFlightCreditLimitError(
+        '402 This request would exceed your available credits given your current in-flight requests. Retry after in-flight requests settle.',
+      ),
+    ).toBe(true);
+    expect(isInFlightCreditLimitError('402 Your account has insufficient credits.')).toBe(false);
+  });
 });
 
 describe('OpenRouterClient tool calling', () => {
+  it('retries transient in-flight credit errors after requests settle', async () => {
+    let requestCount = 0;
+    const fetchMock: typeof fetch = async () => {
+      requestCount++;
+      if (requestCount === 1) {
+        return new Response(
+          JSON.stringify({
+            error: {
+              message:
+                '402 This request would exceed your available credits given your current in-flight requests. Retry after in-flight requests settle.',
+              code: 402,
+            },
+          }),
+          { status: 402, headers: { 'Content-Type': 'application/json' } },
+        );
+      }
+
+      return new Response(
+        JSON.stringify({
+          id: 'completion-after-credit-retry',
+          object: 'chat.completion',
+          created: 1,
+          model: 'test/model',
+          choices: [
+            {
+              index: 0,
+              finish_reason: 'stop',
+              message: { role: 'assistant', content: 'Completed.' },
+            },
+          ],
+        }),
+        { status: 200, headers: { 'Content-Type': 'application/json' } },
+      );
+    };
+
+    vi.useFakeTimers();
+    try {
+      const request = new OpenRouterClient('test-key', fetchMock).chat('test/model', [
+        { role: 'user', content: 'Continue after the other requests finish.' },
+      ]);
+      await vi.runAllTimersAsync();
+      const result = await request;
+
+      expect(result.content).toBe('Completed.');
+      expect(requestCount).toBe(2);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('runs a tool, returns the final answer, and aggregates token usage', async () => {
     const responses = [
       {

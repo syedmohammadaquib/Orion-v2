@@ -368,39 +368,45 @@ export function OrionIDE() {
   ];
 
   return (
-    <div className="min-h-screen bg-orion-surface text-foreground flex flex-col overflow-hidden">
+    <div className="relative flex min-h-screen flex-col overflow-hidden orion-atmosphere orion-grain text-foreground">
       {hasPlan && (
-        <header className="h-14 shrink-0 border-b border-orion-hairline bg-orion-elevated/80 backdrop-blur-sm flex items-center gap-4 px-4 z-50">
-          <div className="flex items-center gap-2.5 shrink-0">
-            <span className="font-display text-lg font-bold tracking-tight text-orion-paper">ORION</span>
-            <span className="hidden sm:inline text-[10px] uppercase tracking-[0.2em] text-muted-foreground font-medium">
-              Console
-            </span>
+        <header className="relative z-50 flex min-h-16 shrink-0 flex-wrap items-center gap-x-4 gap-y-2 border-b border-orion-hairline/70 bg-orion-surface/85 px-4 py-2 backdrop-blur-xl lg:px-6">
+          <div className="flex shrink-0 items-center gap-3">
+            <Link href="/" className="group flex items-center gap-2.5" aria-label="Orion home">
+              <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-orion-ink text-primary-foreground shadow-sm shadow-orion-ink/20 transition-transform group-hover:rotate-6">
+                <Orbit className="h-4 w-4" strokeWidth={2.2} />
+              </span>
+              <span className="font-display text-base font-bold tracking-[0.16em] text-orion-paper">
+                ORION
+              </span>
+            </Link>
+            <span className="hidden h-5 w-px bg-orion-hairline sm:block" />
             <Link
               href="/evaluate"
-              className="ml-2 hidden sm:inline text-xs text-muted-foreground hover:text-orion-ink"
+              className="hidden items-center gap-1.5 text-xs font-medium text-muted-foreground transition-colors hover:text-orion-ink sm:inline-flex"
             >
+              <FlaskConical className="h-3.5 w-3.5" />
               Model eval
             </Link>
           </div>
 
-          <div className="flex-1 flex items-center gap-2 min-w-0 max-w-3xl">
+          <div className="order-3 flex basis-full items-center gap-2 md:order-none md:min-w-0 md:flex-1">
             <input
               type="text"
               value={objective}
               onChange={(e) => setObjective(e.target.value)}
               onKeyDown={(e) => e.key === 'Enter' && !ideState.loading && handleCreatePlan()}
               placeholder={ideState.loading ? ideState.streamStatus || 'Running…' : 'New objective…'}
-              className="flex-1 min-w-0 h-9 px-3 rounded-md bg-orion-surface border border-orion-hairline text-sm text-foreground placeholder:text-muted-foreground/70 focus:outline-none focus:border-orion-ink/50 focus:ring-1 focus:ring-orion-ink/30"
+              className="h-10 min-w-0 flex-1 rounded-lg border border-orion-hairline/80 bg-background/70 px-3.5 text-sm text-foreground shadow-inner shadow-black/[0.02] placeholder:text-muted-foreground/70 transition-colors focus:border-orion-ink/50 focus:outline-none focus:ring-2 focus:ring-orion-ink/10"
               disabled={ideState.loading}
             />
             {ideState.loading ? (
               <button
                 type="button"
                 onClick={handleStop}
-                className="h-9 px-3 rounded-md border border-orion-hairline text-sm text-muted-foreground hover:text-foreground hover:bg-secondary/60 flex items-center gap-1.5 shrink-0"
+                className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-lg border border-orion-hairline px-3 text-sm font-medium text-muted-foreground transition-colors hover:border-destructive/40 hover:bg-destructive/5 hover:text-destructive"
               >
-                <Square className="w-3.5 h-3.5" />
+                <Square className="h-3.5 w-3.5" />
                 Stop
               </button>
             ) : (
@@ -408,22 +414,22 @@ export function OrionIDE() {
                 type="button"
                 onClick={() => handleCreatePlan()}
                 disabled={!objective.trim()}
-                className="h-9 px-3.5 rounded-md bg-orion-ink text-primary-foreground text-sm font-medium hover:opacity-90 disabled:opacity-40 flex items-center gap-1.5 shrink-0"
+                className="orion-run-button inline-flex h-10 shrink-0 items-center gap-1.5 rounded-lg px-4 text-sm font-semibold text-primary-foreground transition-all hover:-translate-y-0.5 disabled:translate-y-0 disabled:cursor-not-allowed disabled:opacity-40"
               >
-                <Play className="w-3.5 h-3.5" />
+                <Play className="h-3.5 w-3.5 fill-current" />
                 Run
               </button>
             )}
           </div>
 
-          <div className="hidden md:flex items-center gap-3 text-xs font-mono text-muted-foreground shrink-0">
+          <div className="hidden shrink-0 items-center gap-3 text-xs font-mono text-muted-foreground lg:flex">
             {ideState.loading && ideState.streamStatus && (
-              <span className="text-orion-ink max-w-[160px] truncate">{ideState.streamStatus}</span>
+              <span className="max-w-[160px] truncate text-orion-ink">{ideState.streamStatus}</span>
             )}
             <span>
               {ideState.summary.completed}/{ideState.summary.totalTasks || 0}
             </span>
-            <span className="tabular-nums text-orion-paper">{completionPct}%</span>
+            <span className="tabular-nums font-semibold text-orion-paper">{completionPct}%</span>
           </div>
           <ThemeToggle />
         </header>
@@ -457,7 +463,7 @@ export function OrionIDE() {
                       <div className="orion-aurora-orb orion-aurora-orb-teal" />
                       <div className="orion-aurora-orb orion-aurora-orb-violet" />
                     </div>
-            <div className="relative z-10 mx-auto flex min-h-screen w-full max-w-[1440px] flex-col px-5 sm:px-8">
+            <div className="relative z-10 flex min-h-screen w-full flex-col px-4 sm:px-6 lg:px-10 2xl:px-12">
               <header className="flex h-[72px] shrink-0 items-center justify-between border-b border-orion-hairline/60">
                 <Link href="/" className="group flex items-center gap-3" aria-label="Orion home">
                   <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-orion-ink text-primary-foreground shadow-lg shadow-orion-ink/15 transition-transform duration-300 group-hover:rotate-6">
@@ -485,7 +491,7 @@ export function OrionIDE() {
                     initial={{ opacity: 0, y: 18 }}
                     animate={{ opacity: 1, y: 0 }}
                     transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
-                    className="grid w-full max-w-6xl grid-cols-1 items-center gap-x-8 gap-y-7 lg:grid-cols-[1.1fr_0.9fr] lg:gap-y-4"
+                    className="grid w-full grid-cols-1 items-center gap-x-10 gap-y-8 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)] xl:gap-x-14"
                   >
                     <div className="space-y-6 text-center sm:text-left lg:col-start-1 lg:row-start-1">
                       <p className="inline-flex items-center gap-2 rounded-full border border-orion-hairline/80 bg-orion-elevated/60 px-3 py-1.5 text-[10px] font-semibold uppercase tracking-[0.16em] text-muted-foreground shadow-sm backdrop-blur">
@@ -503,7 +509,7 @@ export function OrionIDE() {
                             One prompt,
                           </motion.span>
                           <motion.span
-                            className="orion-gradient-text block whitespace-nowrap"
+                            className="orion-gradient-text block"
                             initial={{ opacity: 0, y: 12 }}
                             animate={{ opacity: 1, y: 0 }}
                             transition={{ duration: 0.5, delay: 0.22 }}
@@ -562,15 +568,18 @@ export function OrionIDE() {
                       </div>
                     </div>
 
-                    <div className="orion-glass-card relative min-w-0 rounded-2xl p-4 shadow-[0_20px_56px_-38px_rgba(0,0,0,0.32)] backdrop-blur-xl transition-all duration-300 hover:shadow-[0_24px_64px_-36px_rgba(20,120,130,0.32)] sm:p-5 lg:col-start-2 lg:row-start-1">
-                      <div className="mb-4 flex items-center gap-3">
-                        <div className="flex items-center gap-3">
-                          <span className="flex h-7 w-7 items-center justify-center rounded-md bg-orion-ink/10 text-orion-ink">
-                            <Workflow className="h-3.5 w-3.5" />
-                          </span>
-                          <div>
-                            <p className="text-sm font-semibold text-orion-paper">New run</p>
-                          </div>
+                    <div className="relative min-w-0 lg:col-start-2 lg:row-start-1">
+                      <div className="mb-5 flex items-center gap-3">
+                        <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-orion-ink/10 text-orion-ink">
+                          <Workflow className="h-4 w-4" />
+                        </span>
+                        <div>
+                          <p className="font-display text-base font-semibold text-orion-paper">
+                            New run
+                          </p>
+                          <p className="mt-0.5 text-xs text-muted-foreground">
+                            Set a goal for your specialist agents.
+                          </p>
                         </div>
                       </div>
 
@@ -690,7 +699,7 @@ export function OrionIDE() {
 
                 <section
                   aria-labelledby="agents-heading"
-                  className="mx-auto w-full max-w-6xl border-t border-orion-hairline/60 pb-5 pt-4 sm:pb-6 sm:pt-5 lg:mt-auto lg:pb-7"
+                  className="w-full border-t border-orion-hairline/60 pb-5 pt-4 sm:pb-6 sm:pt-5 lg:mt-auto lg:pb-7"
                 >
                   <div className="mb-3 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
                     <h2
@@ -701,7 +710,7 @@ export function OrionIDE() {
                     </h2>
                     <p
                       aria-label="Workflow: plan, research, build, export"
-                      className="inline-flex flex-wrap items-center gap-2.5 rounded-xl border border-orion-hairline/60 bg-orion-elevated/45 px-3 py-2 shadow-sm shadow-black/[0.04]"
+                      className="inline-flex flex-wrap items-center gap-2.5 font-display text-xs font-medium tracking-wide text-foreground/75"
                     >
                       {['Plan', 'Research', 'Build', 'Export'].map((step, index) => (
                         <span key={step} className="inline-flex items-center gap-2.5">
@@ -730,7 +739,7 @@ export function OrionIDE() {
                         initial={{ opacity: 0, y: 8 }}
                         animate={{ opacity: 1, y: 0 }}
                         transition={{ duration: 0.35, delay: 0.28 + index * 0.07 }}
-                        className="group flex items-start gap-2.5 rounded-lg border border-transparent px-2.5 py-2 transition-colors hover:border-orion-hairline/70 hover:bg-orion-elevated/45"
+                        className="group flex items-start gap-2.5 border-t border-orion-hairline/70 py-3 transition-colors"
                       >
                         <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-orion-ink/10 text-orion-ink transition-colors group-hover:bg-orion-ink/15">
                           <Icon className="h-3.5 w-3.5" aria-hidden="true" />
@@ -747,7 +756,7 @@ export function OrionIDE() {
                 </section>
 
                 <footer className="mt-auto w-full border-t border-orion-hairline/60 py-2.5 sm:py-3">
-                  <div className="mx-auto flex w-full max-w-6xl flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                  <div className="flex w-full flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                     <div className="flex items-center gap-2.5">
                       <span className="flex h-6 w-6 items-center justify-center rounded-md bg-orion-ink/10 text-orion-ink">
                         <Orbit className="h-3 w-3" aria-hidden="true" />

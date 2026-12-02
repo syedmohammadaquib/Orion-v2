@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useEffect, useMemo, useState } from 'react';
-import { ArrowLeft, FlaskConical, Loader2 } from 'lucide-react';
+import { ChevronLeft, FlaskConical, Loader2, Orbit } from 'lucide-react';
 import { ThemeToggle } from '@/components/theme-toggle';
 import type { AgentRole } from '@/lib/orion';
 import type { ModelEvaluation } from '@/lib/orion';
@@ -110,209 +110,266 @@ export default function EvaluatePage() {
   }
 
   return (
-    <main className="min-h-screen bg-orion-surface text-foreground">
-      <div className="mx-auto max-w-5xl px-5 py-10 sm:px-8">
-        <div className="flex items-center justify-between gap-4">
-          <Link
-            href="/"
-            className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-orion-ink"
-          >
-            <ArrowLeft className="h-4 w-4" />
-            Orion console
-          </Link>
-          <ThemeToggle />
-        </div>
+    <main className="orion-atmosphere orion-grain relative min-h-screen overflow-x-clip text-foreground">
+      <div className="pointer-events-none absolute inset-0 z-0 overflow-hidden" aria-hidden="true">
+        <div className="orion-aurora-orb orion-aurora-orb-teal" />
+        <div className="orion-aurora-orb orion-aurora-orb-violet" />
+      </div>
 
-        <header className="mt-8 max-w-2xl">
+      <div className="relative z-10 flex min-h-screen w-full flex-col px-4 sm:px-6 lg:px-10 2xl:px-12">
+        <header className="flex h-[72px] shrink-0 items-center justify-between border-b border-orion-hairline/60">
+          <Link href="/" className="group flex items-center gap-3" aria-label="Orion home">
+            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-orion-ink text-primary-foreground shadow-lg shadow-orion-ink/15 transition-transform duration-300 group-hover:rotate-6">
+              <Orbit className="h-[18px] w-[18px]" strokeWidth={2.2} />
+            </span>
+            <span className="font-display text-sm font-bold tracking-[0.2em] text-orion-paper">
+              ORION
+            </span>
+          </Link>
           <div className="flex items-center gap-3">
-            <FlaskConical className="h-6 w-6 text-orion-ink" />
-            <h1 className="font-display text-3xl font-semibold text-orion-paper">
-              Model evaluation
-            </h1>
+            <Link
+              href="/"
+              className="group hidden items-center gap-1.5 font-display text-sm font-medium tracking-tight text-muted-foreground transition-colors hover:text-orion-paper focus-visible:underline focus-visible:underline-offset-4 sm:inline-flex"
+            >
+              <ChevronLeft className="h-4 w-4 text-orion-ink transition-transform group-hover:-translate-x-0.5" />
+              Back to workspace
+            </Link>
+            <ThemeToggle />
           </div>
-          <p className="mt-3 text-sm leading-6 text-muted-foreground">
-            Send the same task to 2–3 models, then compare their speed, token use, cost, and
-            rubric-based scores from an independent evaluator.
-          </p>
         </header>
 
-        <form
-          onSubmit={runEvaluation}
-          className="mt-8 space-y-6 rounded-xl border border-orion-hairline bg-orion-elevated/50 p-5 sm:p-6"
-        >
-          <label className="block space-y-2">
-            <span className="text-sm font-medium">Agent role</span>
-            <select
-              value={role}
-              onChange={(event) => setRole(event.target.value as AgentRole)}
-              disabled={running}
-              className="h-10 w-full rounded-md border border-orion-hairline bg-orion-surface px-3 text-sm focus:outline-none focus:ring-1 focus:ring-orion-ink/50"
-            >
-              {ROLES.map((item) => (
-                <option key={item.id} value={item.id}>
-                  {item.label}
-                </option>
-              ))}
-            </select>
-          </label>
-
-          <label className="block space-y-2">
-            <span className="text-sm font-medium">Evaluation task</span>
-            <textarea
-              rows={4}
-              minLength={10}
-              maxLength={2000}
-              required
-              value={objective}
-              onChange={(event) => setObjective(event.target.value)}
-              disabled={running}
-              placeholder="Enter one realistic task for these models to complete..."
-              className="w-full resize-y rounded-md border border-orion-hairline bg-orion-surface px-3 py-2.5 text-sm leading-6 placeholder:text-muted-foreground/60 focus:outline-none focus:ring-1 focus:ring-orion-ink/50"
-            />
-          </label>
-
-          <fieldset className="space-y-3" disabled={loadingModels || running}>
-            <legend className="text-sm font-medium">
-              Models <span className="text-muted-foreground">({selectedModels.length}/3 selected)</span>
-            </legend>
-            {loadingModels ? (
-              <p className="text-sm text-muted-foreground">Loading model catalog…</p>
-            ) : (
-              <div className="grid gap-2 sm:grid-cols-2">
-                {models.map((model) => {
-                  const checked = selectedModels.includes(model.id);
-                  const disabled = !checked && selectedModels.length >= 3;
-                  return (
-                    <label
-                      key={model.id}
-                      className={`flex cursor-pointer items-start gap-3 rounded-lg border p-3 ${
-                        checked
-                          ? 'border-orion-ink/50 bg-orion-ink/5'
-                          : 'border-orion-hairline bg-orion-surface'
-                      } ${disabled ? 'cursor-not-allowed opacity-50' : ''}`}
-                    >
-                      <input
-                        type="checkbox"
-                        checked={checked}
-                        disabled={disabled}
-                        onChange={() => toggleModel(model.id)}
-                        className="mt-1 accent-[var(--orion-ink)]"
-                      />
-                      <span className="min-w-0">
-                        <span className="block break-all text-sm font-medium">{model.id}</span>
-                        <span className="mt-1 block text-xs text-muted-foreground">
-                          {model.tier} · ${model.promptPrice}/${model.completionPrice} per 1M tokens
-                        </span>
-                      </span>
-                    </label>
-                  );
-                })}
-              </div>
-            )}
-          </fieldset>
-
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <p className="max-w-xl text-xs leading-5 text-muted-foreground">
-              Uses OpenRouter credits for each selected model and one evaluator-model request.
-              Scores are comparative AI-judge estimates, not verified ground truth.
-            </p>
-            <button
-              type="submit"
-              disabled={running || loadingModels || selectedModels.length < 2 || objective.trim().length < 10}
-              className="inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-md bg-orion-ink px-4 text-sm font-semibold text-primary-foreground hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40"
-            >
-              {running ? <Loader2 className="h-4 w-4 animate-spin" /> : <FlaskConical className="h-4 w-4" />}
-              {running ? 'Evaluating…' : 'Compare models'}
-            </button>
-          </div>
-        </form>
-
-        {error && (
-          <div role="alert" className="mt-5 rounded-lg border border-destructive/40 bg-destructive/10 p-3 text-sm text-destructive">
-            {error}
-          </div>
-        )}
-
-        {result && (
-          <section className="mt-8 space-y-4" aria-live="polite">
-            <div className="flex flex-wrap items-baseline justify-between gap-2">
-              <h2 className="text-lg font-semibold text-orion-paper">Comparison results</h2>
-              <p className="text-xs text-muted-foreground">
-                Judge: {result.judgeModel} · Estimated total cost: $
-                {result.totalEstimatedCost.toFixed(6)}
+        <div className="flex flex-1 flex-col py-8 sm:py-10">
+          <div className="mb-8 grid gap-6 lg:grid-cols-[minmax(0,1.4fr)_minmax(18rem,0.6fr)] lg:items-end">
+            <header>
+              <p className="mb-4 inline-flex items-center gap-2 text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
+                <span className="h-1.5 w-1.5 rounded-full bg-orion-ink shadow-[0_0_10px_var(--orion-ink)]" />
+                Model lab
               </p>
+              <div className="flex items-center gap-3">
+                <FlaskConical className="h-7 w-7 shrink-0 text-orion-ink" />
+                <h1 className="font-display text-3xl font-semibold tracking-tight text-orion-paper sm:text-4xl">
+                  Model evaluation
+                </h1>
+              </div>
+              <p className="mt-4 max-w-3xl text-sm leading-6 text-muted-foreground sm:text-base">
+                Run the same task across 2–3 models, then compare quality, speed, and cost side by
+                side.
+              </p>
+            </header>
+            <div className="flex flex-wrap gap-x-5 gap-y-2 text-xs text-muted-foreground lg:justify-end">
+              <span><span className="font-mono text-orion-ink">01</span> One task</span>
+              <span><span className="font-mono text-orion-ink">02</span> Multiple models</span>
+              <span><span className="font-mono text-orion-ink">03</span> Clear comparison</span>
             </div>
-            {orderedCandidates.map((candidate, index) => (
-              <article
-                key={`${candidate.model}-${index}`}
-                className="rounded-xl border border-orion-hairline bg-orion-elevated/40 p-5"
+          </div>
+
+          <form onSubmit={runEvaluation} className="flex flex-col gap-8">
+            <div className="grid gap-6 border-y border-orion-hairline/70 py-6 lg:grid-cols-[minmax(220px,0.32fr)_minmax(0,1fr)] lg:gap-10">
+              <label className="block min-w-0">
+                <span className="mb-2 block text-[10px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
+                  Agent role
+                </span>
+                <select
+                  value={role}
+                  onChange={(event) => setRole(event.target.value as AgentRole)}
+                  disabled={running}
+                  className="h-11 w-full border-0 border-b border-orion-hairline bg-transparent px-0 text-sm text-foreground focus:border-orion-ink focus:outline-none focus:ring-0"
+                >
+                  {ROLES.map((item) => (
+                    <option key={item.id} value={item.id}>
+                      {item.label}
+                    </option>
+                  ))}
+                </select>
+              </label>
+
+              <label className="block min-w-0">
+                <span className="mb-2 block text-[10px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
+                  Evaluation task
+                </span>
+                <textarea
+                  rows={3}
+                  minLength={10}
+                  maxLength={2000}
+                  required
+                  value={objective}
+                  onChange={(event) => setObjective(event.target.value)}
+                  disabled={running}
+                  placeholder="Describe one realistic task for these models to complete…"
+                  className="min-h-24 w-full resize-y border-0 border-b border-orion-hairline bg-transparent px-0 py-2 text-sm leading-6 placeholder:text-muted-foreground/60 focus:border-orion-ink focus:outline-none focus:ring-0"
+                />
+              </label>
+            </div>
+
+            <fieldset className="space-y-3" disabled={loadingModels || running}>
+              <legend className="mb-1 text-sm font-semibold text-orion-paper">
+                Choose models{' '}
+                <span className="font-normal text-muted-foreground">
+                  ({selectedModels.length}/3 selected)
+                </span>
+              </legend>
+              {loadingModels ? (
+                <p className="py-4 text-sm text-muted-foreground">Loading model catalog…</p>
+              ) : (
+                <div className="grid gap-x-8 md:grid-cols-2 xl:grid-cols-3">
+                  {models.map((model) => {
+                    const checked = selectedModels.includes(model.id);
+                    const disabled = !checked && selectedModels.length >= 3;
+                    return (
+                      <label
+                        key={model.id}
+                        className={`flex min-w-0 cursor-pointer items-start gap-3 border-b border-orion-hairline/70 py-4 transition-colors hover:border-orion-ink/50 ${
+                          checked ? 'text-orion-ink' : 'text-foreground'
+                        } ${disabled ? 'cursor-not-allowed opacity-45' : ''}`}
+                      >
+                        <input
+                          type="checkbox"
+                          checked={checked}
+                          disabled={disabled}
+                          onChange={() => toggleModel(model.id)}
+                          className="mt-0.5 h-4 w-4 shrink-0 accent-[var(--orion-ink)]"
+                        />
+                        <span className="min-w-0">
+                          <span className="block break-all text-sm font-medium">{model.id}</span>
+                          <span className="mt-1 block text-xs text-muted-foreground">
+                            {model.tier} · ${model.promptPrice}/${model.completionPrice} per 1M tokens
+                          </span>
+                        </span>
+                      </label>
+                    );
+                  })}
+                </div>
+              )}
+            </fieldset>
+
+            <div className="flex flex-col gap-5 border-t border-orion-hairline/70 pt-5 sm:flex-row sm:items-end sm:justify-between">
+              <p className="max-w-2xl text-xs leading-5 text-muted-foreground">
+                Uses OpenRouter credits for each selected model and one evaluator-model request.
+                Scores are comparative AI-judge estimates, not verified ground truth.
+              </p>
+              <button
+                type="submit"
+                disabled={running || loadingModels || selectedModels.length < 2 || objective.trim().length < 10}
+                className="orion-run-button inline-flex h-11 w-full shrink-0 items-center justify-center gap-2 rounded-lg px-5 text-sm font-semibold text-primary-foreground transition-all duration-200 hover:-translate-y-0.5 disabled:translate-y-0 disabled:cursor-not-allowed disabled:opacity-40 sm:w-auto"
               >
-                <div className="flex flex-wrap items-start justify-between gap-3">
-                  <div>
-                    <h3 className="break-all font-mono text-sm font-semibold">{candidate.model}</h3>
+                {running ? (
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                ) : (
+                  <FlaskConical className="h-4 w-4" />
+                )}
+                {running ? 'Evaluating…' : 'Compare models'}
+              </button>
+            </div>
+          </form>
+
+          {error && (
+            <div
+              role="alert"
+              className="mt-6 border-l-2 border-destructive py-2 pl-4 text-sm text-destructive"
+            >
+              {error}
+            </div>
+          )}
+
+          {result && (
+            <section className="mt-12 border-t border-orion-hairline pt-8" aria-live="polite">
+              <div className="mb-2 flex flex-wrap items-end justify-between gap-3">
+                <div>
+                  <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-muted-foreground">
+                    Results
+                  </p>
+                  <h2 className="mt-1 font-display text-2xl font-semibold text-orion-paper">
+                    Comparison results
+                  </h2>
+                </div>
+                <p className="text-xs text-muted-foreground">
+                  Judge: {result.judgeModel} · Estimated total cost: $
+                  {result.totalEstimatedCost.toFixed(6)}
+                </p>
+              </div>
+
+              {orderedCandidates.map((candidate, index) => (
+                <article
+                  key={`${candidate.model}-${index}`}
+                  className="grid gap-5 border-b border-orion-hairline/70 py-6 lg:grid-cols-[minmax(220px,0.9fr)_minmax(0,1.7fr)_minmax(100px,auto)] lg:gap-8"
+                >
+                  <div className="min-w-0">
+                    <h3 className="break-all font-mono text-sm font-semibold text-orion-paper">
+                      {candidate.model}
+                    </h3>
                     {candidate.modelUsed && candidate.modelUsed !== candidate.model && (
                       <p className="mt-1 text-xs text-amber-200">
                         Provider fallback used: {candidate.modelUsed}
                       </p>
                     )}
-                    <p className="mt-1 text-xs text-muted-foreground">
+                    <p className="mt-2 text-xs leading-5 text-muted-foreground">
                       {candidate.latencyMs.toLocaleString()} ms · {candidate.tokens.toLocaleString()}
                       {candidate.tokensEstimated ? ' estimated' : ''} tokens · estimated $
                       {candidate.estimatedCost.toFixed(6)}
                     </p>
                   </div>
+
+                  <div className="min-w-0">
+                    {candidate.error ? (
+                      <p className="text-sm text-destructive">
+                        Model request failed: {candidate.error}
+                      </p>
+                    ) : (
+                      <>
+                        {candidate.dimensions && (
+                          <div className="grid grid-cols-2 gap-x-5 gap-y-3 sm:grid-cols-4">
+                            {Object.entries(candidate.dimensions).map(([label, score]) => (
+                              <div key={label} className="border-l border-orion-ink/40 pl-3">
+                                <p className="text-[11px] capitalize text-muted-foreground">
+                                  {label.replace(/([A-Z])/g, ' $1')}
+                                </p>
+                                <p className="mt-1 font-mono text-sm">{score.toFixed(1)} / 10</p>
+                              </div>
+                            ))}
+                          </div>
+                        )}
+                        {candidate.strengths && (
+                          <p className="mt-4 text-sm leading-6">
+                            <span className="font-medium text-emerald-300">Strengths: </span>
+                            {candidate.strengths}
+                          </p>
+                        )}
+                        {candidate.improvements && (
+                          <p className="mt-2 text-sm leading-6">
+                            <span className="font-medium text-amber-200">Could improve: </span>
+                            {candidate.improvements}
+                          </p>
+                        )}
+                        <details className="mt-4 border-t border-orion-hairline/70 pt-3">
+                          <summary className="cursor-pointer text-xs text-muted-foreground hover:text-foreground">
+                            View model response
+                          </summary>
+                          <pre className="mt-3 max-h-96 overflow-auto whitespace-pre-wrap border-l border-orion-hairline pl-3 text-xs leading-5">
+                            {candidate.output}
+                          </pre>
+                        </details>
+                      </>
+                    )}
+                  </div>
+
                   {candidate.score != null && (
-                    <div className="text-right">
+                    <div className="flex items-baseline gap-1 lg:justify-end">
                       <span className="font-mono text-2xl font-semibold text-orion-ink">
                         {candidate.score.toFixed(2)}
                       </span>
-                      <span className="text-xs text-muted-foreground"> / 10</span>
-                      {index === 0 && <p className="text-[10px] uppercase tracking-wider text-orion-ink">Highest score</p>}
+                      <span className="text-xs text-muted-foreground">/ 10</span>
+                      {index === 0 && (
+                        <span className="ml-2 text-[10px] uppercase tracking-wider text-orion-ink">
+                          Highest
+                        </span>
+                      )}
                     </div>
                   )}
-                </div>
-                {candidate.error ? (
-                  <p className="mt-4 text-sm text-destructive">Model request failed: {candidate.error}</p>
-                ) : (
-                  <>
-                    {candidate.dimensions && (
-                      <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
-                        {Object.entries(candidate.dimensions).map(([label, score]) => (
-                          <div key={label} className="rounded-md bg-orion-surface/70 p-2">
-                            <p className="text-[11px] capitalize text-muted-foreground">
-                              {label.replace(/([A-Z])/g, ' $1')}
-                            </p>
-                            <p className="font-mono text-sm">{score.toFixed(1)} / 10</p>
-                          </div>
-                        ))}
-                      </div>
-                    )}
-                    {candidate.strengths && (
-                      <p className="mt-4 text-sm leading-6">
-                        <span className="font-medium text-emerald-300">Strengths: </span>
-                        {candidate.strengths}
-                      </p>
-                    )}
-                    {candidate.improvements && (
-                      <p className="mt-2 text-sm leading-6">
-                        <span className="font-medium text-amber-200">Could improve: </span>
-                        {candidate.improvements}
-                      </p>
-                    )}
-                    <details className="mt-4">
-                      <summary className="cursor-pointer text-xs text-muted-foreground hover:text-foreground">
-                        View model response
-                      </summary>
-                      <pre className="mt-2 max-h-96 overflow-auto whitespace-pre-wrap rounded-md bg-orion-surface p-3 text-xs leading-5">
-                        {candidate.output}
-                      </pre>
-                    </details>
-                  </>
-                )}
-              </article>
-            ))}
-          </section>
-        )}
+                </article>
+              ))}
+            </section>
+          )}
+        </div>
       </div>
     </main>
   );

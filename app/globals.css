@@ -104,6 +104,8 @@
   --orion-gradient-mid: oklch(0.76 0.13 300);
   --orion-gradient-end: oklch(0.76 0.11 245);
   --orion-card-surface: oklch(0.22 0.012 260 / 94%);
+  --orion-scrollbar-thumb: oklch(0.64 0 0 / 52%);
+  --orion-scrollbar-thumb-hover: oklch(0.74 0 0 / 68%);
 }
 
 .dark {
@@ -138,6 +140,8 @@
   --orion-gradient-mid: oklch(0.76 0.13 300);
   --orion-gradient-end: oklch(0.76 0.11 245);
   --orion-card-surface: oklch(0.22 0.012 260 / 94%);
+  --orion-scrollbar-thumb: oklch(0.64 0 0 / 52%);
+  --orion-scrollbar-thumb-hover: oklch(0.74 0 0 / 68%);
 }
 
 .light {
@@ -187,6 +191,8 @@
   --orion-gradient-mid: oklch(0.53 0.14 300);
   --orion-gradient-end: oklch(0.48 0.12 245);
   --orion-card-surface: oklch(0.995 0.008 85 / 94%);
+  --orion-scrollbar-thumb: oklch(0.56 0 0 / 40%);
+  --orion-scrollbar-thumb-hover: oklch(0.42 0 0 / 56%);
 }
 
 @layer base {
@@ -338,5 +344,33 @@
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
+  }
+}
+
+@layer base {
+  * {
+    scrollbar-color: var(--orion-scrollbar-thumb) transparent;
+    scrollbar-width: thin;
+  }
+
+  *::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+
+  *::-webkit-scrollbar-track,
+  *::-webkit-scrollbar-corner {
+    background: transparent;
+  }
+
+  *::-webkit-scrollbar-thumb {
+    border: 2px solid transparent;
+    border-radius: 9999px;
+    background-clip: padding-box;
+    background-color: var(--orion-scrollbar-thumb);
+  }
+
+  *::-webkit-scrollbar-thumb:hover {
+    background-color: var(--orion-scrollbar-thumb-hover);
   }
 }
