@@ -21,9 +21,11 @@ interface CodeEditorProps {
  */
 export function CodeEditor({ file }: CodeEditorProps) {
   const lines = useMemo(() => {
+    if (file?.language === 'image') return [];
     const content = file?.content ?? '';
     return content.length > 0 ? content.split(/\r?\n/) : [''];
-  }, [file?.content]);
+  }, [file?.content, file?.language]);
+  const imageContent = file?.content ?? '';
   const prefersReducedMotion = useReducedMotion();
 
   if (!file || file.type === 'folder') {
@@ -55,20 +57,34 @@ export function CodeEditor({ file }: CodeEditorProps) {
         transition={{ duration: 0.22, ease: 'easeOut' }}
         className="min-h-0 flex-1 overflow-auto bg-orion-surface"
       >
-        <table className="w-full border-collapse font-mono text-[13px] leading-5">
-          <tbody>
-            {lines.map((line, i) => (
-              <tr key={i} className="transition-colors duration-150 hover:bg-orion-ink/5">
-                <td className="sticky left-0 w-12 select-none border-r border-orion-hairline/70 bg-orion-elevated/35 py-0 pl-3 pr-3 text-right align-top text-muted-foreground/60">
-                  {i + 1}
-                </td>
-                <td className="whitespace-pre py-0 pl-3 pr-4 align-top text-foreground">
-                  {line.length > 0 ? line : ' '}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+        {file.language === 'image' ? (
+          <div className="flex h-full items-center justify-center p-6">
+            {imageContent.startsWith('data:image/') ? (
+              <img
+                src={imageContent}
+                alt={file.name}
+                className="max-h-full max-w-full rounded-lg object-contain shadow-lg"
+              />
+            ) : (
+              <p className="text-sm text-muted-foreground">Image preview unavailable</p>
+            )}
+          </div>
+        ) : (
+          <table className="w-full border-collapse font-mono text-[13px] leading-5">
+            <tbody>
+              {lines.map((line, i) => (
+                <tr key={i} className="transition-colors duration-150 hover:bg-orion-ink/5">
+                  <td className="sticky left-0 w-12 select-none border-r border-orion-hairline/70 bg-orion-elevated/35 py-0 pl-3 pr-3 text-right align-top text-muted-foreground/60">
+                    {i + 1}
+                  </td>
+                  <td className="whitespace-pre py-0 pl-3 pr-4 align-top text-foreground">
+                    {line.length > 0 ? line : ' '}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
       </motion.div>
     </div>
   );

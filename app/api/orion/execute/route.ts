@@ -9,6 +9,8 @@ import {
 import { NextRequest } from 'next/server';
 import { extractUploadedDocuments } from '@/lib/orion/tools/document-extractor';
 import type { RagDocument } from '@/lib/orion/rag';
+import { embedUnsplashImages } from '@/lib/orion/unsplash-images';
+import { ManifestGenerator } from '@/lib/orion/artifact-engine/manifest-generator';
 
 export const runtime = 'nodejs';
 export const maxDuration = 300;
@@ -202,6 +204,35 @@ export async function POST(request: NextRequest) {
           warnings.push(
             'Engineering completed but no structured files were parsed. Models must return code fences (ideally path-tagged like ```tsx path="src/App.tsx").',
           );
+        }
+      }
+
+      if (finalResult?.framework.id === 'html') {
+        const previewPath = finalResult.manifest.previewFile ?? finalResult.manifest.entryFile;
+        const htmlFile = finalResult.vfs.get(previewPath);
+        if (htmlFile && /<img\b/i.test(htmlFile.content)) {
+          const unsplashAccessKey = process.env.UNSPLASH_ACCESS_KEY?.trim();
+          if (!unsplashAccessKey) {
+            warnings.push(
+              'Unsplash images were not added. Set UNSPLASH_ACCESS_KEY in the server environment to enable image search.',
+            );
+          } else {
+            const enrichment = await embedUnsplashImages(htmlFile.content, unsplashAccessKey);
+            finalResult.vfs.set(previewPath, {
+              ...htmlFile,
+              content: enrichment.html,
+            });
+            for (const image of enrichment.images) {
+              finalResult.vfs.set(image.path, image);
+            }
+            if (enrichment.images.length > 0) {
+              finalResult.manifest = new ManifestGenerator().generate(
+                finalResult.vfs,
+                finalResult.framework,
+              );
+            }
+            warnings.push(...enrichment.warnings);
+          }
         }
       }
 

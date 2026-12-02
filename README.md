@@ -101,7 +101,10 @@ Create a `.env` file in the project root (never commit this):
 
 ```env
 OPENROUTER_API_KEY=sk-or-your-key-here
+UNSPLASH_ACCESS_KEY=your-unsplash-access-key
 ```
+
+`UNSPLASH_ACCESS_KEY` is optional and enables Unsplash image search for generated static HTML sites. It is used only by the server; do not expose it in client-side code. Orion downloads up to six selected images into the generated project, includes photographer and Unsplash attribution, and records the required Unsplash download event. Downloaded images are included as binary files in the project ZIP so the exported site can display them offline.
 
 Optional model overrides (defaults are paid workhorses):
 

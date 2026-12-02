@@ -18,6 +18,7 @@ import { FileExplorer } from '@/components/ide/file-explorer';
 import { CodeEditor } from '@/components/ide/code-editor';
 import { PreviewPanel } from '@/components/ide/preview-panel';
 import { VirtualFileSystem as VFS, VFSNode, VFSFile, VFSMap } from '@/lib/orion/artifact-engine';
+import { addVfsFilesToZip } from '@/lib/orion/artifact-engine/project-archive';
 
 interface ArtifactWorkspaceProps {
   plan: Plan | null;
@@ -353,10 +354,7 @@ export function ArtifactWorkspace({ plan, artifacts: backendArtifacts }: Artifac
                     const JSZip = (await import('jszip')).default;
                     const zip = new JSZip();
 
-                    for (const [filePath, fileData] of Object.entries(vfs) as [string, any][]) {
-                      const content = fileData?.content ?? '';
-                      zip.file(filePath.replace(/^\//, ''), content);
-                    }
+                    addVfsFilesToZip(zip, vfs);
 
                     const blob = await zip.generateAsync({ type: 'blob' });
                     const url = URL.createObjectURL(blob);
