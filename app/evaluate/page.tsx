@@ -2,8 +2,9 @@
 
 import Link from 'next/link';
 import { useEffect, useMemo, useState } from 'react';
-import { ChevronLeft, FlaskConical, Loader2, Orbit } from 'lucide-react';
+import { ChevronLeft, FlaskConical, Loader2 } from 'lucide-react';
 import { ThemeToggle } from '@/components/theme-toggle';
+import { OrionLogo } from '@/components/orion-logo';
 import type { AgentRole } from '@/lib/orion';
 import type { ModelEvaluation } from '@/lib/orion';
 
@@ -118,11 +119,11 @@ export default function EvaluatePage() {
 
       <div className="relative z-10 flex min-h-screen w-full flex-col px-4 sm:px-6 lg:px-10 2xl:px-12">
         <header className="flex h-[72px] shrink-0 items-center justify-between border-b border-orion-hairline/60">
-          <Link href="/" className="group flex items-center gap-3" aria-label="Orion home">
-            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-orion-ink text-primary-foreground shadow-lg shadow-orion-ink/15 transition-transform duration-300 group-hover:rotate-6">
-              <Orbit className="h-[18px] w-[18px]" strokeWidth={2.2} />
+          <Link href="/" className="group flex items-center gap-2" aria-label="Orion home">
+            <span className="relative h-10 w-16 shrink-0">
+              <OrionLogo className="absolute -left-3 top-1/2 h-14 w-24 max-w-none -translate-y-1/2 object-contain transition-transform duration-300 group-hover:scale-105" />
             </span>
-            <span className="font-display text-sm font-bold tracking-[0.2em] text-orion-paper">
+            <span className="font-display text-[20px] font-bold tracking-[0.05em] text-orion-paper">
               ORION
             </span>
           </Link>
