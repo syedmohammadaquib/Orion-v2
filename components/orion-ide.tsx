@@ -14,10 +14,10 @@ import {
   Loader2,
   Megaphone,
   Orbit,
-  Paperclip,
   Play,
   Search,
   Square,
+  Upload,
   Workflow,
   X,
 } from 'lucide-react';
@@ -525,11 +525,11 @@ export function OrionIDE() {
                               initial={{ opacity: 0, x: -8 }}
                               animate={{ opacity: 1, x: 0 }}
                               transition={{ duration: 0.35, delay: 0.28 + index * 0.08 }}
-                              className="flex items-start gap-3"
+                              className="flex items-center gap-3"
                             >
                               <span
                                 aria-hidden="true"
-                                className="orion-gradient-dash mt-2"
+                                className="orion-gradient-dash"
                               />
                               <span className="min-w-0 font-display text-sm leading-6 text-muted-foreground">
                                 {step}
@@ -569,7 +569,7 @@ export function OrionIDE() {
                             <Workflow className="h-3.5 w-3.5" />
                           </span>
                           <div>
-                            <p className="text-sm font-semibold text-orion-paper">Start a new run</p>
+                            <p className="text-sm font-semibold text-orion-paper">New run</p>
                           </div>
                         </div>
                       </div>
@@ -589,9 +589,9 @@ export function OrionIDE() {
                         className="w-full resize-y rounded-xl border border-orion-hairline bg-background/80 px-4 py-4 text-[15px] leading-6 text-foreground shadow-inner shadow-black/[0.02] placeholder:text-muted-foreground/75 transition-[border-color,box-shadow] duration-200 hover:border-orion-ink/45 focus:border-orion-ink/70 focus:outline-none focus:ring-2 focus:ring-orion-ink/15"
                         disabled={ideState.loading}
                       />
-                      <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
-                        <label className="inline-flex h-9 cursor-pointer items-center gap-2 rounded-md border border-orion-hairline bg-orion-surface/55 px-3 text-xs font-medium text-muted-foreground transition-colors hover:border-orion-ink/45 hover:bg-orion-ink/5 hover:text-orion-ink">
-                          <Paperclip className="h-3.5 w-3.5" />
+                      <div className="mt-3 grid grid-cols-[auto_minmax(0,1fr)] items-center gap-3">
+                        <label className="inline-flex h-7 shrink-0 cursor-pointer items-center gap-1.5 rounded-md border border-orion-hairline bg-orion-surface/55 px-2.5 text-[11px] font-medium text-muted-foreground transition-colors hover:border-orion-ink/45 hover:bg-orion-ink/5 hover:text-orion-ink">
+                          <Upload className="h-3.5 w-3.5" />
                           Add reference files
                           <input
                             type="file"
@@ -603,43 +603,38 @@ export function OrionIDE() {
                             aria-label="Upload PDF or DOCX documents"
                           />
                         </label>
-                        <span className="text-[10px] text-muted-foreground/75">
-                          PDF or DOCX
+                        <span className="min-w-0 text-[10px] leading-4 text-muted-foreground/75">
+                          PDF/DOCX · Up to 5 files · 5 MB each · 15 MB total
                         </span>
                       </div>
 
-                  <div className="space-y-2">
-                    {uploadedFiles.length > 0 && (
-                      <ul className="space-y-1.5">
-                        {uploadedFiles.map((file, index) => (
-                          <li
-                            key={`${file.name}-${file.lastModified}-${index}`}
-                            className="flex items-center gap-2 rounded-md border border-orion-hairline bg-orion-elevated/50 px-2.5 py-2 text-xs"
-                          >
-                            <FileText className="h-3.5 w-3.5 shrink-0 text-orion-ink" />
-                            <span className="min-w-0 flex-1 truncate">{file.name}</span>
-                            <span className="shrink-0 text-muted-foreground">
-                              {(file.size / (1024 * 1024)).toFixed(2)} MB
-                            </span>
-                            <button
-                              type="button"
-                              onClick={() => removeUploadedFile(index)}
-                              disabled={ideState.loading}
-                              className="rounded p-1 text-muted-foreground hover:text-foreground disabled:opacity-50"
-                              aria-label={`Remove ${file.name}`}
+                      {uploadedFiles.length > 0 && (
+                        <ul className="mt-2 space-y-1.5">
+                          {uploadedFiles.map((file, index) => (
+                            <li
+                              key={`${file.name}-${file.lastModified}-${index}`}
+                              className="flex items-center gap-2 rounded-md border border-orion-hairline bg-orion-elevated/50 px-2.5 py-2 text-xs"
                             >
-                              <X className="h-3.5 w-3.5" />
-                            </button>
-                          </li>
-                        ))}
-                      </ul>
-                    )}
-                    <p className="text-[11px] leading-5 text-muted-foreground/75">
-                      Max 5 files · 5 MB each · 15 MB total. Uploaded text is sent to OpenRouter for this run.
-                    </p>
-                  </div>
+                              <FileText className="h-3.5 w-3.5 shrink-0 text-orion-ink" />
+                              <span className="min-w-0 flex-1 truncate">{file.name}</span>
+                              <span className="shrink-0 text-muted-foreground">
+                                {(file.size / (1024 * 1024)).toFixed(2)} MB
+                              </span>
+                              <button
+                                type="button"
+                                onClick={() => removeUploadedFile(index)}
+                                disabled={ideState.loading}
+                                className="rounded p-1 text-muted-foreground hover:text-foreground disabled:opacity-50"
+                                aria-label={`Remove ${file.name}`}
+                              >
+                                <X className="h-3.5 w-3.5" />
+                              </button>
+                            </li>
+                          ))}
+                        </ul>
+                      )}
 
-                      <div className="mt-4 flex flex-col gap-3 border-t border-orion-hairline/70 pt-3 sm:flex-row sm:items-center sm:justify-between">
+                      <div className="mt-4 flex flex-col gap-3 border-t border-orion-hairline/70 pt-3 sm:flex-row sm:items-end sm:justify-between">
                         <div className="space-y-2">
                           <p className="text-[10px] font-semibold uppercase tracking-[0.12em] text-muted-foreground">
                             Run preference
@@ -667,17 +662,12 @@ export function OrionIDE() {
                           </div>
                         </div>
 
-                        <div className="flex items-center justify-between gap-3 sm:justify-end">
-                          <span className="hidden items-center gap-1 text-[10px] text-muted-foreground/80 md:inline-flex">
-                            <kbd className="rounded border border-orion-hairline bg-secondary/80 px-1.5 py-1 font-mono">Ctrl</kbd>
-                            <span>+</span>
-                            <kbd className="rounded border border-orion-hairline bg-secondary/80 px-1.5 py-1 font-mono">Enter</kbd>
-                          </span>
+                        <div className="flex sm:justify-end">
                           <button
                             type="button"
                             onClick={() => handleCreatePlan()}
                             disabled={ideState.loading || !objective.trim()}
-                            className="orion-run-button inline-flex h-11 flex-1 items-center justify-center gap-2 rounded-lg px-5 text-sm font-semibold text-primary-foreground transition-all duration-200 hover:-translate-y-0.5 disabled:translate-y-0 disabled:cursor-not-allowed disabled:opacity-40 sm:flex-none"
+                            className="orion-run-button inline-flex h-11 w-full items-center justify-center gap-2 rounded-lg px-5 text-sm font-semibold text-primary-foreground transition-all duration-200 hover:-translate-y-0.5 disabled:translate-y-0 disabled:cursor-not-allowed disabled:opacity-40 sm:w-auto"
                           >
                             {ideState.loading ? (
                               <>
@@ -711,15 +701,26 @@ export function OrionIDE() {
                     </h2>
                     <p
                       aria-label="Workflow: plan, research, build, export"
-                      className="inline-flex flex-wrap items-center gap-2.5 font-display text-xs font-medium tracking-wide text-foreground/75"
+                      className="inline-flex flex-wrap items-center gap-2.5 rounded-xl border border-orion-hairline/60 bg-orion-elevated/45 px-3 py-2 shadow-sm shadow-black/[0.04]"
                     >
-                      <span>Plan</span>
-                      <i className="fa-solid fa-arrow-right-long text-[11px] text-orion-ink" aria-hidden="true" />
-                      <span>Research</span>
-                      <i className="fa-solid fa-arrow-right-long text-[11px] text-orion-ink" aria-hidden="true" />
-                      <span>Build</span>
-                      <i className="fa-solid fa-arrow-right-long text-[11px] text-orion-ink" aria-hidden="true" />
-                      <span>Export</span>
+                      {['Plan', 'Research', 'Build', 'Export'].map((step, index) => (
+                        <span key={step} className="inline-flex items-center gap-2.5">
+                          <span className="inline-flex items-baseline gap-1.5">
+                            <span className="font-mono text-[10px] font-medium text-orion-ink">
+                              0{index + 1}
+                            </span>
+                            <span className="font-display text-xs font-semibold tracking-wide text-foreground/80">
+                              {step}
+                            </span>
+                          </span>
+                          {index < 3 && (
+                            <i
+                              className="fa-solid fa-arrow-right-long text-[10px] text-orion-ink/80"
+                              aria-hidden="true"
+                            />
+                          )}
+                        </span>
+                      ))}
                     </p>
                   </div>
                   <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-4">
