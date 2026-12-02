@@ -129,6 +129,15 @@ export function OrionIDE() {
     }));
   }
 
+  function handleGoHome() {
+    abortRef.current?.abort();
+    abortRef.current = null;
+    setIdeState(INITIAL_STATE);
+    setObjective('');
+    setPriority('balanced');
+    setUploadedFiles([]);
+  }
+
   function handleFileSelection(event: ChangeEvent<HTMLInputElement>) {
     const additions = Array.from(event.target.files ?? []);
     event.target.value = '';
@@ -372,7 +381,12 @@ export function OrionIDE() {
       {hasPlan && (
         <header className="relative z-50 flex min-h-16 shrink-0 flex-wrap items-center gap-x-4 gap-y-2 border-b border-orion-hairline/70 bg-orion-surface/85 px-4 py-2 backdrop-blur-xl lg:px-6">
           <div className="flex shrink-0 items-center gap-3">
-            <Link href="/" className="group flex items-center gap-2.5" aria-label="Orion home">
+            <Link
+              href="/"
+              onClick={handleGoHome}
+              className="group flex items-center gap-2.5"
+              aria-label="Orion home"
+            >
               <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-orion-ink text-primary-foreground shadow-sm shadow-orion-ink/20 transition-transform group-hover:rotate-6">
                 <Orbit className="h-4 w-4" strokeWidth={2.2} />
               </span>
